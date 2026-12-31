@@ -31,7 +31,12 @@ class SvnCommandRunner
 	public static function run($binary, array $args = array(), array $options = array())
 	{
 		$binPath = self::getBinary($binary);
-		$cmd = array_merge(array($binPath, '--non-interactive', '--no-auth-cache'), $args);
+		$baseCmd = array($binPath);
+		if ($binary === 'svn') {
+			$baseCmd[] = '--non-interactive';
+			$baseCmd[] = '--no-auth-cache';
+		}
+		$cmd = array_merge($baseCmd, $args);
 		$env = array('PATH' => '/usr/local/bin:/usr/bin:/bin', 'HOME' => '/tmp', 'LC_ALL' => 'C.UTF-8');
 
 		$desc = array(

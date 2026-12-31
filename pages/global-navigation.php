@@ -10,6 +10,7 @@
 			<?php if (IsProviderActive(PROVIDER_REPOSITORY_EDIT) && HasAccess(ACL_MOD_REPO, ACL_ACTION_ADD)){?><li><a href="repositorycreate.php"><?php Translate("Add"); ?></a></li><?php } ?>
 			<li><a href="effectiveaccess.php"><?php Translate("Effective access"); ?></a></li>
 			<li><a href="repohooks.php"><?php Translate("Repository hooks"); ?></a></li>
+			<li><a href="reporevisions.php"><?php Translate("Revision history"); ?></a></li>
       </ul>
     </li>
     <?php } ?>
