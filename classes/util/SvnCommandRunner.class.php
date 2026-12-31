@@ -56,31 +56,40 @@ class SvnCommandRunner
 		$start = time();
 		stream_set_blocking($pipes[1], false);
 		stream_set_blocking($pipes[2], false);
-		$done = false;
-		while (!$done) {
-			$outChunk = stream_get_contents($pipes[1]);
-			$errChunk = stream_get_contents($pipes[2]);
-			if ($outChunk !== false) $stdout .= $outChunk;
-			if ($errChunk !== false) $stderr .= $errChunk;
+		$running = true;
+		$exitCode = -1;
+		$start = microtime(true);
+		while ($running) {
+			$read = array($pipes[1], $pipes[2]);
+			$write = null;
+			$except = null;
+			@stream_select($read, $write, $except, 0, 50000);
+			foreach ($read as $rpipe) {
+				$data = stream_get_contents($rpipe);
+				if ($data !== false) {
+					if ($rpipe === $pipes[1]) $stdout .= $data;
+					else $stderr .= $data;
+				}
+			}
 			$status = proc_get_status($proc);
 			if (!$status['running']) {
 				$stdout .= stream_get_contents($pipes[1]);
 				$stderr .= stream_get_contents($pipes[2]);
-				$done = true;
+				$exitCode = $status['exitcode'];
+				$running = false;
 				break;
 			}
-			if ((time() - $start) > $timeout) {
+			if ((microtime(true) - $start) > $timeout) {
 				proc_terminate($proc, 9);
 				$stderr .= "\n[timeout after {$timeout}s]";
-				$done = true;
+				$exitCode = -9;
 				break;
 			}
-			usleep(50000);
 		}
 		fclose($pipes[1]);
 		fclose($pipes[2]);
-		$code = proc_close($proc);
-
+		proc_close($proc);
+		$code = $exitCode;
 		$prettyCmd = $binPath . ' ' . implode(' ', array_map('escapeshellarg', $args));
 		return array('code' => (int)$code, 'stdout' => $stdout, 'stderr' => $stderr, 'command' => $prettyCmd);
 	}

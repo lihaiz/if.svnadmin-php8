@@ -30,3 +30,4 @@
 "Show roles","选择角色"
 "Effective access","生效权限"
 "Repository management tools","仓库管理工具"
+"Locks","锁管理"

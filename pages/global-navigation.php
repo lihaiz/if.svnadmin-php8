@@ -11,6 +11,7 @@
 			<li><a href="effectiveaccess.php"><?php Translate("Effective access"); ?></a></li>
 			<li><a href="repohooks.php"><?php Translate("Repository hooks"); ?></a></li>
 			<li><a href="reporevisions.php"><?php Translate("Revision history"); ?></a></li>
+			<li><a href="repolocks.php"><?php Translate("Locks"); ?></a></li>
       </ul>
     </li>
     <?php } ?>

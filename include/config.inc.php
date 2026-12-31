@@ -101,6 +101,8 @@ include_once( "./classes/core/interfaces/IRepositoryHookProvider.iface.php" );
 include_once( "./classes/providers/RepositoryHookProvider.class.php" );
 include_once( "./classes/core/interfaces/IRevisionProvider.iface.php" );
 include_once( "./classes/providers/RevisionProvider.class.php" );
+include_once( "./classes/core/interfaces/ILockProvider.iface.php" );
+include_once( "./classes/providers/LockProvider.class.php" );
 
 if (file_exists("src/adLDAP.php") && (include_once("src/adLDAP.php")) == TRUE)
 {
