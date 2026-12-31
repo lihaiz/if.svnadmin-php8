@@ -35,7 +35,7 @@ class AuthDiagnostics
 		if ($userView === 'ad' || $groupView === 'ad') {
 			$bindTarget = 'ad_via_ldap_section';
 			$chain['explainer'][] = 'UserViewProviderType=' . $userView . ' uses AdUserViewProvider.class.php. It connects directly via PHP ldap_connect() to [Ldap] HostAddress (' . $ldapHost . ') and binds with [Ldap] BindDN (' . $ldapBindDn . ').';
-			$chain['explainer'][] = 'The [Ad] section (BindUser/BindPassword/DomainController) and legacy adLDAP library are NOT used by AdUserViewProvider (' . ($chain['adldap_file_exists'] ? 'src/adLDAP.php exists' : 'src/adLDAP.php missing, so old AD-only branch/test would not run') . ').';
+			$chain['explainer'][] = 'The [Ad] section (DomainName/DomainController/BindUser/BindPassword) drives the adLDAP library connection test and adLDAP probe below. Group/provider queries in AdUserViewProvider use [Groups:ldap] BaseDN + SearchFilter; [Groups:ad] Filter and StrictMode are stored for AD group filter configuration compatibility.';
 		}
 		elseif ($userView === 'ldap' || $groupView === 'ldap') {
 			$bindTarget = 'ldap_section';
@@ -95,7 +95,77 @@ class AuthDiagnostics
 		if ($runLive) {
 			$result['live'] = self::runLiveProbe($ldapHost, (int)$get('Ldap', 'ProtocolVersion', 3), $ldapBindDn, (string)$get('Ldap', 'BindPassword', ''), $ldapBaseDn, $chain['users_search_filter'], (string)$get('Users:ldap', 'Attributes', 'sAMAccountName'), $grpBaseDn, $chain['groups_search_filter'], (string)$get('Groups:ldap', 'Attributes', 'cn'));
 		}
+		$result['adldap'] = self::runAdLdapProbe($cfg);
 		return $result;
+	}
+
+	/**
+	 * Live adLDAP library probe using the saved [Ad] settings (password never returned).
+	 */
+	public static function runAdLdapProbe($cfg, $runQueries = true)
+	{
+		$out = array(
+			'library_loaded' => (bool)(defined('FOUND_LIBRARY_ADLDAP') && FOUND_LIBRARY_ADLDAP),
+			'adldap_file_exists' => is_file('src/adLDAP.php'),
+			'domain_name' => (string)$cfg->getValue('Ad', 'DomainName', ''),
+			'domain_controller' => (string)$cfg->getValue('Ad', 'DomainController', ''),
+			'bind_user' => (string)$cfg->getValue('Ad', 'BindUser', ''),
+			'group_filter' => (string)$cfg->getValue('Groups:ad', 'Filter', ''),
+			'strict_mode' => (bool)$cfg->getValueAsBoolean('Groups:ad', 'StrictMode', false),
+			'construct_ok' => false,
+			'base_dn' => null,
+			'error' => '',
+			'user_count' => null,
+			'user_samples' => array(),
+			'group_count' => null,
+			'group_samples' => array(),
+			'group_base' => (string)$cfg->getValue('Groups:ldap', 'BaseDN', ''),
+			'group_ldap_filter' => (string)$cfg->getValue('Groups:ldap', 'SearchFilter', '(objectClass=group)'),
+		);
+		if (!$out['library_loaded'] || !class_exists('adLDAP')) {
+			$out['error'] = 'adLDAP library not loaded (FOUND_LIBRARY_ADLDAP is false).';
+			return $out;
+		}
+		$domain = trim($out['domain_name']);
+		$dcs = array_values(array_filter(array_map('trim', explode(',', $out['domain_controller']))));
+		if (!$dcs) $dcs = array($domain);
+		try {
+			$ad = new \adLDAP(array(
+				'domain_controllers' => $dcs,
+				'admin_username' => $out['bind_user'],
+				'admin_password' => (string)$cfg->getValue('Ad', 'BindPassword', ''),
+				'account_suffix' => $domain !== '' ? '@' . $domain : '',
+				'base_dn' => null,
+			));
+			$out['construct_ok'] = (bool)$ad->getLdapBind();
+			$out['base_dn'] = $ad->getBaseDn();
+			if ($runQueries && $out['construct_ok']) {
+				$conn = $ad->getLdapConnection();
+				$userFilter = (string)$cfg->getValue('Users:ldap', 'SearchFilter', '(&(objectCategory=person)(objectClass=user))');
+				$userBase = (string)$cfg->getValue('Users:ldap', 'BaseDN', $out['base_dn']);
+				$srU = @ldap_search($conn, $userBase, $userFilter, array('sAMAccountName'));
+				if ($srU !== false) {
+					$eU = ldap_get_entries($conn, $srU);
+					$out['user_count'] = (int)$eU['count'];
+					for ($i = 0; $i < min(5, (int)$eU['count']); $i++) {
+						$out['user_samples'][] = $eU[$i]['samaccountname'][0] ?? '';
+					}
+				}
+				$gBase = $out['group_base'] !== '' ? $out['group_base'] : $out['base_dn'];
+				$gFilter = $out['group_ldap_filter'] !== '' ? $out['group_ldap_filter'] : '(objectClass=group)';
+				$srG = @ldap_search($conn, $gBase, $gFilter, array('cn'));
+				if ($srG !== false) {
+					$eG = ldap_get_entries($conn, $srG);
+					$out['group_count'] = (int)$eG['count'];
+					for ($i = 0; $i < min(5, (int)$eG['count']); $i++) {
+						$out['group_samples'][] = $eG[$i]['cn'][0] ?? '';
+					}
+				}
+			}
+		} catch (\Throwable $e) {
+			$out['error'] = get_class($e) . ': ' . $e->getMessage();
+		}
+		return $out;
 	}
 
 	private static function runLiveProbe($host, $port, $bindDn, $bindPw, $userBase, $userFilter, $userAttr, $grpBase, $grpFilter, $grpAttr)

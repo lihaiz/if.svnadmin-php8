@@ -26,3 +26,4 @@
 "Effective Apache mod_dav_svn settings (/etc/httpd/conf.d/subversion.conf, password masked)","当前 Apache mod_dav_svn 生效配置（subversion.conf，密码已脱敏）"
 "Back to Settings","返回设置"
 "Open authentication diagnostics","查看认证诊断面板"
+"adLDAP library live probe (using [Ad] section, password masked)","adLDAP 库实时探测（使用 [Ad] 配置段，口令已脱敏）"

@@ -486,7 +486,7 @@ $(document).ready(function(){
         <td><input type="text" name="AdGroupFilter" id="AdGroupFilter" value="<?php PrintStringValue("AdGroupFilter"); ?>"></td>
     </tr>
     <tr>
-        <td><?php Translate("Strict mode"); ?></td>
+        <td><?php Translate("Strict mode"); ?><br><small><?php Translate("Strict mode explanation"); ?></small></td>
         <td><input type="checkbox" name="AdGroupStrictMode" id="AdGroupStrictMode" <?php if (GetBoolValue("AdGroupStrictMode")) { echo "checked"; }; ?>></td>
     </tr>
     </tbody>

@@ -30,9 +30,37 @@
     <tr><td>BindPassword</td><td><code><?php print(AdminUiHelper::h($D['chain']['bind_password_masked'])); ?></code></td></tr>
     <tr><td>[Users:ldap] BaseDN / Filter</td><td><code><?php print(AdminUiHelper::h($D['chain']['users_base_dn'])); ?></code><br><code><?php print(AdminUiHelper::h($D['chain']['users_search_filter'])); ?></code></td></tr>
     <tr><td>[Groups:ldap] BaseDN / Filter</td><td><code><?php print(AdminUiHelper::h($D['chain']['groups_base_dn'])); ?></code><br><code><?php print(AdminUiHelper::h($D['chain']['groups_search_filter'])); ?></code></td></tr>
+    <tr><td>FOUND_LIBRARY_ADLDAP</td><td><b><?php print(!empty($D['chain']['adldap_library_present']) ? 'true' : 'false'); ?></b> (src/adLDAP.php: <?php print(!empty($D['chain']['adldap_file_exists']) ? 'exists' : 'missing'); ?>)</td></tr>
     <tr><td><?php Translate("Apache SVN repository auth note"); ?></td><td><small><?php print(AdminUiHelper::h($D['chain']['apache_auth_note'])); ?></small></td></tr>
   </tbody>
 </table>
+
+<?php $AD = $D['adldap'] ?? null; if ($AD !== null) : ?>
+<table class="datatable settings" style="margin-bottom:16px;">
+  <colgroup><col width="32%"><col width="68%"></colgroup>
+  <thead><tr><th colspan="2"><?php Translate("adLDAP library live probe (using [Ad] section, password masked)"); ?></th></tr></thead>
+  <tbody>
+    <tr><td>[Ad] DomainName / DomainController</td><td><code><?php print(AdminUiHelper::h($AD['domain_name'])); ?></code> / <code><?php print(AdminUiHelper::h($AD['domain_controller'])); ?></code></td></tr>
+    <tr><td>[Ad] BindUser</td><td><code><?php print(AdminUiHelper::h($AD['bind_user'])); ?></code></td></tr>
+    <tr><td>[Groups:ad] Filter / StrictMode</td><td><code><?php print(AdminUiHelper::h($AD['group_filter'])); ?></code> / <b><?php print($AD['strict_mode'] ? 'true' : 'false'); ?></b></td></tr>
+    <tr><td>adLDAP Bind</td>
+      <td><?php if ($AD['construct_ok']) : ?>
+        <b style="color:#2e7d32;">SUCCESS</b> — BaseDN: <code><?php print(AdminUiHelper::h($AD['base_dn'])); ?></code>
+      <?php else : ?>
+        <b style="color:#c62828;">FAILED</b> <code><?php print(AdminUiHelper::h($AD['error'])); ?></code>
+      <?php endif; ?></td></tr>
+    <?php if ($AD['construct_ok']) : ?>
+    <tr><td>adLDAP <?php Translate("User search result"); ?></td>
+      <td><?php Translate("Found"); ?> <b><?php print((int)$AD['user_count']); ?></b> <?php Translate("users"); ?>.
+        <br><small><?php Translate("Samples"); ?>: <?php print(AdminUiHelper::h(implode(', ', $AD['user_samples']))); ?></small></td></tr>
+    <tr><td>adLDAP <?php Translate("Group search result"); ?></td>
+      <td><?php Translate("Found"); ?> <b><?php print((int)$AD['group_count']); ?></b> <?php Translate("groups"); ?>.
+        <br><small><?php Translate("Samples"); ?>: <?php print(AdminUiHelper::h(implode(', ', $AD['group_samples']))); ?></small>
+        <br><small>Base: <code><?php print(AdminUiHelper::h($AD['group_base'])); ?></code> Filter: <code><?php print(AdminUiHelper::h($AD['group_ldap_filter'])); ?></code></small></td></tr>
+    <?php endif; ?>
+  </tbody>
+</table>
+<?php endif; ?>
 
 <?php if ($L !== null) : ?>
 <table class="datatable settings" style="margin-bottom:16px;">
