@@ -77,6 +77,24 @@ catch (\Throwable $ex) {
 	$engine->addException($ex);
 }
 
+// Measure size and HEAD revision for each repository (pure read-only svnlook + dir size).
+$repoMetrics = array();
+try {
+	$opsProv = new \svnadmin\providers\RepositoryOpsProvider();
+	foreach ($repositoryList as $parentId => $list) {
+		foreach ($list as $repoObj) {
+			try {
+				$m = $opsProv->measure($repoObj->getName());
+				$repoMetrics[$repoObj->getName()] = $m;
+			} catch (\Throwable $e) {
+				$repoMetrics[$repoObj->getName()] = array('size_human' => '-', 'youngest' => '-');
+			}
+		}
+	}
+} catch (\Throwable $e) {}
+SetValue('RepoMetrics', $repoMetrics);
+SetValue('ShowOpsButton', AdminUiHelper::canAdmin());
+
 SetValue('RepositoryParentList', $repositoryParentList);
 SetValue('RepositoryList', $repositoryList);
 SetValue('ShowDeleteButton', $engine->getConfig()->getValueAsBoolean('GUI', 'RepositoryDeleteEnabled', true));

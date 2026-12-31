@@ -21,6 +21,11 @@
 				<th>
 					<?php Translate("Repositories"); ?>
 				</th>
+				<th width="100"><?php Translate("Size"); ?></th>
+				<th width="80"><?php Translate("HEAD"); ?></th>
+				<?php if (GetBoolValue("ShowOpsButton")) : ?>
+				<th width="80"><?php Translate("Maintenance"); ?></th>
+				<?php endif; ?>
 				<?php if (GetBoolValue("ShowOptions")) : ?>
 				<th width="150">
 					<?php Translate("Options"); ?>
@@ -78,6 +83,12 @@
 				<td>
 					<a href="repositoryview.php?pi=<?php print($r->getEncodedParentIdentifier()); ?>&amp;r=<?php print($r->getEncodedName()); ?>"><?php print($r->name); ?></a>
 				</td>
+				<?php $metrics = GetArrayValue('RepoMetrics'); $m = isset($metrics[$r->name]) ? $metrics[$r->name] : array('size_human'=>'-','youngest'=>'-'); ?>
+				<td><?php print(AdminUiHelper::h($m['size_human'])); ?></td>
+				<td>r<?php print(AdminUiHelper::h($m['youngest'])); ?></td>
+				<?php if (GetBoolValue("ShowOpsButton")) : ?>
+				<td><a href="repoops.php?r=<?php print($r->getEncodedName()); ?>"><?php Translate("Maintenance"); ?></a></td>
+				<?php endif; ?>
 				<?php if (GetBoolValue("ShowOptions")) : ?>
 				<td>
 					<?php if (GetBoolValue("ShowDumpOption")) : ?>
