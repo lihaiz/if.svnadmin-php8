@@ -33,3 +33,4 @@
 "Locks","锁管理"
 "Backup jobs","备份作业"
 "Maintenance","仓库运维"
+"Auth diagnostics","认证诊断"

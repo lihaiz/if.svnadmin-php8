@@ -559,6 +559,7 @@ $(document).ready(function(){
 </table>
 <br>
 
+<a href="authdiag.php" class="button" style="margin-right:10px;"><?php Translate("Open authentication diagnostics"); ?></a>
 <input type="submit" value="<?php Translate("Save configuration"); ?>">
 
 </form>

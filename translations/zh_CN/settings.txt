@@ -58,3 +58,4 @@
 "Trust HTTP proxy auth header (Common.HttpProxyAuth)","信任反向代理传来的登录用户头 (Common.HttpProxyAuth)"
 "Only enable behind a trusted reverse proxy (reads X-Forwarded-User / REMOTE_USER).","仅在受信任的反向代理后方开启（读取 X-Forwarded-User / REMOTE_USER）。"
 "Danger: enabling this option will delete direct permissions of users/groups not found in the directory during the next synchronization. Confirm?","危险操作：开启后，下次同步将删除目录服务中不存在的用户/组在 authz 里的直接权限。确认开启？"
+"Open authentication diagnostics","查看认证诊断面板"

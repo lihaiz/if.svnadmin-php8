@@ -59,6 +59,7 @@
     <li><a href="settings.php"><?php Translate("Settings"); ?></a>
       <ul class="ddm-sub">
         <li><a href="settings.php"><?php Translate("Backend"); ?></a></li>
+        <li><a href="authdiag.php"><?php Translate("Auth diagnostics"); ?></a></li>
       </ul>
     </li>
     <?php } ?>
