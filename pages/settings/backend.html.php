@@ -57,6 +57,11 @@ $(document).ready(function(){
   });
 
   $('#AuthStatus').change(updateSettingsSelection);
+  $('#AutoRemoveUsers, #AutoRemoveGroups').change(function(){
+    if ($(this).is(':checked') && !confirm($('#AutoRemoveWarningText').text())) {
+      $(this).prop('checked', false);
+    }
+  });
   $('#AdLdapUserTest').click(function(){
     testSettings("AdLdapUser", {
       AdDomainController: $("#AdDomainController").val(),
@@ -503,6 +508,52 @@ $(document).ready(function(){
         <input type="button" id="TestUserLoginBtn" value="<?php Translate("Test login"); ?>">
         <div id="TestUserLoginResult" style="display:none; margin-top:6px;"></div>
       </td>
+    </tr>
+  </tbody>
+</table>
+<br>
+
+<!-- Advanced auth, sync and GUI flags moved from config.ini -->
+<div id="AutoRemoveWarningText" style="display:none;"><?php Translate("Danger: enabling this option will delete direct permissions of users/groups not found in the directory during the next synchronization. Confirm?"); ?></div>
+<table class="datatable settings" id="tbl_advanced_auth_gui">
+  <colgroup><col width="42%"><col width="58%"></colgroup>
+  <thead><tr><th colspan="2"><?php Translate("Advanced authentication, synchronization and repository permissions"); ?></th></tr></thead>
+  <tbody>
+    <tr>
+      <td><?php Translate("LDAP user/group cache enabled (Ldap.CacheEnabled)"); ?><br><small><?php Translate("Example"); ?>: true（当前值：<?php print(GetBoolValue('LdapCacheEnabled') ? 'true' : 'false'); ?>）</small></td>
+      <td><input type="checkbox" name="LdapCacheEnabled" id="LdapCacheEnabled" value="1" <?php if (GetBoolValue('LdapCacheEnabled')) print('checked="checked"'); ?> /> <?php Translate("Enable caching provider"); ?></td>
+    </tr>
+    <tr>
+      <td><?php Translate("LDAP cache file path (Ldap.CacheFile)"); ?><br><small><?php Translate("Example"); ?>: ./data/ldap.cache.json（<?php Translate("Saved current value"); ?>: <?php print(AdminUiHelper::h(GetValue('LdapCacheFile'))); ?>）</small></td>
+      <td><input type="text" name="LdapCacheFile" id="LdapCacheFile" value="<?php print(AdminUiHelper::h(GetValue('LdapCacheFile'))); ?>" size="45" /></td>
+    </tr>
+    <tr>
+      <td><strong style="color:#c62828;"><?php Translate("Auto-remove unknown users (Update:ldap.AutoRemoveUsers)"); ?></strong><br><small style="color:#c62828;"><?php Translate("Warning: enabling will remove direct permissions of unknown users from the authz file during synchronization."); ?></small><br><small><?php Translate("Example"); ?>: false（<?php Translate("Saved current value"); ?>: <?php print(GetBoolValue('AutoRemoveUsers') ? 'true' : 'false'); ?>）</small></td>
+      <td><input type="checkbox" name="AutoRemoveUsers" id="AutoRemoveUsers" value="1" <?php if (GetBoolValue('AutoRemoveUsers')) print('checked="checked"'); ?> /> <?php Translate("Enable auto-remove of unknown users"); ?></td>
+    </tr>
+    <tr>
+      <td><strong style="color:#c62828;"><?php Translate("Auto-remove unknown groups (Update:ldap.AutoRemoveGroups)"); ?></strong><br><small style="color:#c62828;"><?php Translate("Warning: enabling will remove direct permissions of unknown groups from the authz file during synchronization."); ?></small><br><small><?php Translate("Example"); ?>: false（<?php Translate("Saved current value"); ?>: <?php print(GetBoolValue('AutoRemoveGroups') ? 'true' : 'false'); ?>）</small></td>
+      <td><input type="checkbox" name="AutoRemoveGroups" id="AutoRemoveGroups" value="1" <?php if (GetBoolValue('AutoRemoveGroups')) print('checked="checked"'); ?> /> <?php Translate("Enable auto-remove of unknown groups"); ?></td>
+    </tr>
+    <tr>
+      <td><?php Translate("LDAP display name format (Users:ldap.DisplayNameFormat)"); ?><br><small><?php Translate("Example"); ?>: %givenName %sn (%sAMAccountName)（<?php Translate("Saved current value"); ?>: <?php print(AdminUiHelper::h(GetValue('DisplayNameFormat') !== '' ? GetValue('DisplayNameFormat') : '(empty)')); ?>）</small></td>
+      <td><input type="text" name="DisplayNameFormat" id="DisplayNameFormat" value="<?php print(AdminUiHelper::h(GetValue('DisplayNameFormat'))); ?>" placeholder="%givenName %sn (%sAMAccountName)" size="40" /></td>
+    </tr>
+    <tr>
+      <td><?php Translate("Allow repository deletion via GUI (GUI.RepositoryDeleteEnabled)"); ?><br><small><?php Translate("Example"); ?>: false（<?php Translate("Saved current value"); ?>: <?php print(GetBoolValue('RepositoryDeleteEnabled') ? 'true' : 'false'); ?>）</small></td>
+      <td><input type="checkbox" name="RepositoryDeleteEnabled" id="RepositoryDeleteEnabled" value="1" <?php if (GetBoolValue('RepositoryDeleteEnabled')) print('checked="checked"'); ?> /></td>
+    </tr>
+    <tr>
+      <td><?php Translate("Allow repository dump via GUI (GUI.RepositoryDumpEnabled)"); ?><br><small><?php Translate("Example"); ?>: false（<?php Translate("Saved current value"); ?>: <?php print(GetBoolValue('RepositoryDumpEnabled') ? 'true' : 'false'); ?>）</small></td>
+      <td><input type="checkbox" name="RepositoryDumpEnabled" id="RepositoryDumpEnabled" value="1" <?php if (GetBoolValue('RepositoryDumpEnabled')) print('checked="checked"'); ?> /></td>
+    </tr>
+    <tr>
+      <td><?php Translate("Allow data synchronization via GUI (GUI.AllowUpdateByGui)"); ?><br><small><?php Translate("Example"); ?>: true（<?php Translate("Saved current value"); ?>: <?php print(GetBoolValue('AllowUpdateByGui') ? 'true' : 'false'); ?>）</small></td>
+      <td><input type="checkbox" name="AllowUpdateByGui" id="AllowUpdateByGui" value="1" <?php if (GetBoolValue('AllowUpdateByGui')) print('checked="checked"'); ?> /></td>
+    </tr>
+    <tr>
+      <td><?php Translate("Trust HTTP proxy auth header (Common.HttpProxyAuth)"); ?><br><small><?php Translate("Example"); ?>: false（<?php Translate("Saved current value"); ?>: <?php print(GetBoolValue('HttpProxyAuth') ? 'true' : 'false'); ?>）— <?php Translate("Only enable behind a trusted reverse proxy (reads X-Forwarded-User / REMOTE_USER)."); ?></small></td>
+      <td><input type="checkbox" name="HttpProxyAuth" id="HttpProxyAuth" value="1" <?php if (GetBoolValue('HttpProxyAuth')) print('checked="checked"'); ?> /></td>
     </tr>
   </tbody>
 </table>

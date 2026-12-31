@@ -129,6 +129,16 @@ $pLdapGroupFilter = get_request_var("LdapGroupFilter", "");
 $pLdapUseStartTls = get_request_var("LdapUseStartTls") ? true : false;
 $pLdapAllowAdFallback = get_request_var("LdapAllowAdFallback") ? true : false;
 $pSyncApacheAuthz = get_request_var("SyncApacheAuthz") ? true : false;
+// A. Keys that previously could only be edited in data/config.ini
+$pLdapCacheEnabled = get_request_var('LdapCacheEnabled') ? 'true' : 'false';
+$pLdapCacheFile = get_request_var('LdapCacheFile', './data/ldap.cache.json');
+$pAutoRemoveUsers = get_request_var('AutoRemoveUsers') ? 'true' : 'false';
+$pAutoRemoveGroups = get_request_var('AutoRemoveGroups') ? 'true' : 'false';
+$pDisplayNameFormat = get_request_var('DisplayNameFormat', '');
+$pRepositoryDeleteEnabled = get_request_var('RepositoryDeleteEnabled') ? 'true' : 'false';
+$pRepositoryDumpEnabled = get_request_var('RepositoryDumpEnabled') ? 'true' : 'false';
+$pAllowUpdateByGui = get_request_var('AllowUpdateByGui') ? 'true' : 'false';
+$pHttpProxyAuth = get_request_var('HttpProxyAuth') ? 'true' : 'false';
 
 ////////////////////////////////////////////////////////////////////////////////
 // Reset first start up value.
@@ -206,6 +216,17 @@ if (check_request_var("save"))
 	}
 	$cfgEngine->setValue("Ldap", "UseStartTLS", $pLdapUseStartTls ? 'true' : 'false');
 	$cfgEngine->setValue("Subversion", "AuthzApacheSyncEnabled", $pSyncApacheAuthz ? 'true' : 'false');
+	// Save section A keys (explicit booleans in getValueAsBoolean style)
+	$cfgEngine->setValue('Ldap', 'CacheEnabled', $pLdapCacheEnabled);
+	$cfgEngine->setValue('Ldap', 'CacheFile', $pLdapCacheFile !== '' ? $pLdapCacheFile : './data/ldap.cache.json');
+	$cfgEngine->setValue('Update:ldap', 'AutoRemoveUsers', $pAutoRemoveUsers);
+	$cfgEngine->setValue('Update:ldap', 'AutoRemoveGroups', $pAutoRemoveGroups);
+	$cfgEngine->setValue('Users:ldap', 'DisplayNameFormat', $pDisplayNameFormat);
+	$cfgEngine->setValue('GUI', 'RepositoryDeleteEnabled', $pRepositoryDeleteEnabled);
+	$cfgEngine->setValue('GUI', 'RepositoryDumpEnabled', $pRepositoryDumpEnabled);
+	$cfgEngine->setValue('GUI', 'AllowUpdateByGui', $pAllowUpdateByGui);
+	$cfgEngine->setValue('Common', 'HttpProxyAuth', $pHttpProxyAuth);
+
 	$cfgEngine->setValue("Common", "FirstStart", 0);
 
 	// Save configuration now.
@@ -829,6 +850,16 @@ SetValue('AdBindUserEx', 'CN=Administrator,CN=Users,DC=example,DC=com');
 SetValue('AdBindPasswordEx', '');
 SetValue('AdGroupFilterEx', '(objectClass=group)');
 SetValue('AuthStatus', $cfgEngine->getValue('Engine:Providers', 'AuthenticationStatus', 'basic'));
+// Section A values (actual config values, not examples)
+SetValue('LdapCacheEnabled', $cfgEngine->getValueAsBoolean('Ldap', 'CacheEnabled', false));
+SetValue('LdapCacheFile', $cfgEngine->getValue('Ldap', 'CacheFile', './data/ldap.cache.json'));
+SetValue('AutoRemoveUsers', $cfgEngine->getValueAsBoolean('Update:ldap', 'AutoRemoveUsers', true));
+SetValue('AutoRemoveGroups', $cfgEngine->getValueAsBoolean('Update:ldap', 'AutoRemoveGroups', true));
+SetValue('DisplayNameFormat', (string)$cfgEngine->getValue('Users:ldap', 'DisplayNameFormat', ''));
+SetValue('RepositoryDeleteEnabled', $cfgEngine->getValueAsBoolean('GUI', 'RepositoryDeleteEnabled', false));
+SetValue('RepositoryDumpEnabled', $cfgEngine->getValueAsBoolean('GUI', 'RepositoryDumpEnabled', false));
+SetValue('AllowUpdateByGui', $cfgEngine->getValueAsBoolean('GUI', 'AllowUpdateByGui', true));
+SetValue('HttpProxyAuth', $cfgEngine->getValueAsBoolean('Common', 'HttpProxyAuth', false));
 SetValue('LdapUseStartTls', $cfgEngine->getValueAsBoolean('Ldap', 'UseStartTLS', false));
 SetValue('LdapAllowAdFallback', $cfgEngine->getValueAsBoolean('Ldap', 'AllowAdFallback', true));
 SetValue('SyncApacheAuthz', $cfgEngine->getValueAsBoolean('Subversion', 'AuthzApacheSyncEnabled', true));
