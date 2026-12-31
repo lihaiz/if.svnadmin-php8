@@ -93,6 +93,10 @@ include_once( "./classes/core/interfaces/IRepositoryViewProvider.iface.php" );
 include_once( "./classes/core/interfaces/IAclManager.iface.php" );
 include_once( "./classes/core/Engine.class.php" );
 include_once( "./classes/core/Exceptions.class.php" );
+include_once( "./classes/core/interfaces/IEffectiveAccessProvider.iface.php" );
+include_once( "./classes/util/SvnCommandRunner.class.php" );
+include_once( "./classes/util/AdminUiHelper.class.php" );
+include_once( "./classes/providers/EffectiveAccessProvider.class.php" );
 
 if (file_exists("src/adLDAP.php") && (include_once("src/adLDAP.php")) == TRUE)
 {

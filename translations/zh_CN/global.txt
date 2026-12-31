@@ -28,3 +28,5 @@
 "Synchronize","同步"
 "Welcome","欢迎"
 "Show roles","选择角色"
+"Effective access","生效权限"
+"Repository management tools","仓库管理工具"
