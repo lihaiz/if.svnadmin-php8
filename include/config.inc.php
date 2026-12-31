@@ -97,6 +97,8 @@ include_once( "./classes/core/interfaces/IEffectiveAccessProvider.iface.php" );
 include_once( "./classes/util/SvnCommandRunner.class.php" );
 include_once( "./classes/util/AdminUiHelper.class.php" );
 include_once( "./classes/providers/EffectiveAccessProvider.class.php" );
+include_once( "./classes/core/interfaces/IRepositoryHookProvider.iface.php" );
+include_once( "./classes/providers/RepositoryHookProvider.class.php" );
 
 if (file_exists("src/adLDAP.php") && (include_once("src/adLDAP.php")) == TRUE)
 {

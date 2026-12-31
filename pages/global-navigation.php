@@ -9,6 +9,7 @@
 			<?php if (HasAccess(ACL_MOD_REPO, ACL_ACTION_VIEW)){?><li><a href="repositorylist.php"><?php Translate("List"); ?></a></li><?php } ?>
 			<?php if (IsProviderActive(PROVIDER_REPOSITORY_EDIT) && HasAccess(ACL_MOD_REPO, ACL_ACTION_ADD)){?><li><a href="repositorycreate.php"><?php Translate("Add"); ?></a></li><?php } ?>
 			<li><a href="effectiveaccess.php"><?php Translate("Effective access"); ?></a></li>
+			<li><a href="repohooks.php"><?php Translate("Repository hooks"); ?></a></li>
       </ul>
     </li>
     <?php } ?>
