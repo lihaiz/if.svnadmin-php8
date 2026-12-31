@@ -457,12 +457,13 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
             if (IF_AbstractLdapConnector::isLdapExtensionEnabled() && $found_adLDAP)
             {
                 try {
+                    $adTestPass = ($pAdBindPassword !== '') ? $pAdBindPassword : (string)$cfgEngine->getValue('Ad', 'BindPassword', '');
                     $test = new adLDAP(array(
-                        'domain_controllers' => explode(',', $pAdDomainController),
+                        'domain_controllers' => array_values(array_filter(array_map('trim', explode(',', $pAdDomainController)))),
                         'admin_username' => $pAdBindUser,
-                        'admin_password' => $pAdBindPassword,
+                        'admin_password' => $adTestPass,
                         'base_dn' => null,
-                        'account_suffix' => '',
+                        'account_suffix' => ($pAdDomainName !== '') ? '@' . $pAdDomainName : '',
                     ));
                     $msgOk = "OK, BaseDN is " . $test->findBaseDn();
                 } catch (\Throwable $e) {
