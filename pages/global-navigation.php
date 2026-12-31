@@ -12,6 +12,7 @@
 			<li><a href="repohooks.php"><?php Translate("Repository hooks"); ?></a></li>
 			<li><a href="reporevisions.php"><?php Translate("Revision history"); ?></a></li>
 			<li><a href="repolocks.php"><?php Translate("Locks"); ?></a></li>
+			<li><a href="repobackup.php"><?php Translate("Backup jobs"); ?></a></li>
       </ul>
     </li>
     <?php } ?>

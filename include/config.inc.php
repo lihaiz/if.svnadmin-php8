@@ -103,6 +103,8 @@ include_once( "./classes/core/interfaces/IRevisionProvider.iface.php" );
 include_once( "./classes/providers/RevisionProvider.class.php" );
 include_once( "./classes/core/interfaces/ILockProvider.iface.php" );
 include_once( "./classes/providers/LockProvider.class.php" );
+include_once( "./classes/core/interfaces/IBackupJobProvider.iface.php" );
+include_once( "./classes/providers/BackupJobProvider.class.php" );
 
 if (file_exists("src/adLDAP.php") && (include_once("src/adLDAP.php")) == TRUE)
 {

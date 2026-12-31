@@ -54,6 +54,14 @@ class SvnCommandRunner
 		$stderr = '';
 		$timeout = isset($options['timeout']) ? (int)$options['timeout'] : 120;
 		$start = time();
+		if (!empty($options['stdout_file'])) {
+			$options['stdout_fp'] = fopen($options['stdout_file'], 'wb');
+			if (!$options['stdout_fp']) {
+				fclose($pipes[0]); fclose($pipes[1]); fclose($pipes[2]);
+				proc_close($proc);
+				return array('code' => -1, 'stdout' => '', 'stderr' => 'Cannot write stdout file: ' . $options['stdout_file'], 'command' => $binPath);
+			}
+		}
 		stream_set_blocking($pipes[1], false);
 		stream_set_blocking($pipes[2], false);
 		$running = true;
@@ -65,15 +73,25 @@ class SvnCommandRunner
 			$except = null;
 			@stream_select($read, $write, $except, 0, 50000);
 			foreach ($read as $rpipe) {
-				$data = stream_get_contents($rpipe);
-				if ($data !== false) {
-					if ($rpipe === $pipes[1]) $stdout .= $data;
-					else $stderr .= $data;
+				if ($rpipe === $pipes[1] && !empty($options['stdout_file'])) {
+					$data = stream_get_contents($rpipe);
+					if ($data !== false) $this_stdout_written = ($this_stdout_written ?? 0) + fwrite($options['stdout_fp'], $data);
+				}
+				else {
+					$data = stream_get_contents($rpipe);
+					if ($data !== false) {
+						if ($rpipe === $pipes[1]) $stdout .= $data;
+						else $stderr .= $data;
+					}
 				}
 			}
 			$status = proc_get_status($proc);
 			if (!$status['running']) {
-				$stdout .= stream_get_contents($pipes[1]);
+				$rest = stream_get_contents($pipes[1]);
+				if ($rest !== false) {
+					if (!empty($options['stdout_fp'])) fwrite($options['stdout_fp'], $rest);
+					else $stdout .= $rest;
+				}
 				$stderr .= stream_get_contents($pipes[2]);
 				$exitCode = $status['exitcode'];
 				$running = false;
@@ -88,6 +106,7 @@ class SvnCommandRunner
 		}
 		fclose($pipes[1]);
 		fclose($pipes[2]);
+		if (!empty($options['stdout_fp'])) fclose($options['stdout_fp']);
 		proc_close($proc);
 		$code = $exitCode;
 		$prettyCmd = $binPath . ' ' . implode(' ', array_map('escapeshellarg', $args));

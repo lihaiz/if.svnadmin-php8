@@ -56,6 +56,7 @@ function printUsage()
 		"Available modes:\n".
 		"\tupdate                Updates all updateable data providers (e.g.: ldap).\n".
 		"\tlicense               Prints out the license of this application.\n".
+		"\tbackup-jobs           Runs due scheduled repository backup jobs.\n".
 		"\n".
 		"! Important usage notice !\n".
 		"Make sure that the current working directory (PWD/CWD) where the script ".
@@ -99,6 +100,18 @@ if ($mode == "update")
 				print("Error during update of ".$type."\n");
 		}
 	}
+}
+elseif ($mode == "backup-jobs")
+{
+	$prov = \svnadmin\providers\BackupJobProvider::getInstance();
+	$ran = $prov->runDueJobs();
+	if (empty($ran)) {
+		print("No due backup jobs.\n");
+	}
+	foreach ($ran as $r) {
+		print("Job " . $r['name'] . " (" . $r['job']['type'] . "): " . $r['entry']['status'] . " -> " . $r['entry']['artifact'] . "\n");
+	}
+	exit(0);
 }
 elseif ($mode == "license")
 {
