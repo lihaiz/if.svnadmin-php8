@@ -87,6 +87,9 @@ class IF_IniFile
   public function getValueAsBoolean($block, $key, $default=false)
   {
 	$v = $this->getValue($block, $key, $default);
+	if (!is_string($v) && !is_int($v) && !is_bool($v)) {
+		$v = (string)$v;
+	}
 
 	if ($v === 1
 		|| $v === "1"

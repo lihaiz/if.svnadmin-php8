@@ -42,7 +42,7 @@ else
       }
     }
   }
-  catch (Exception $ex) {
+  catch (\Throwable $ex) {
     $appEngine->addException($ex);
   }
 }

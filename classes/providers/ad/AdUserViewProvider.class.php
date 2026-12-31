@@ -21,7 +21,7 @@
  */
 namespace svnadmin\providers\ad;
 
-class AdUserViewProvider
+class AdUserViewProvider extends \IF_AbstractLdapConnector
     implements	\svnadmin\core\interfaces\IUserViewProvider,
     \svnadmin\core\interfaces\IGroupViewProvider
 {
@@ -134,6 +134,7 @@ class AdUserViewProvider
      */
     protected $adLDAP;
 
+
     /**
      * Holds the singelton instance of this class.
      * @var \svnadmin\providers\ldap\LdapUserViewProvider
@@ -149,7 +150,9 @@ class AdUserViewProvider
         $E = \svnadmin\core\Engine::getInstance();
         $cfg = $E->getConfig();
 
-        $this->adLDAP = new \\adLDAP();
+        if (class_exists("\\adLDAP")) {
+            $this->adLDAP = new \adLDAP();
+        }
 
         $this->host_address = $cfg->getValue("Ldap", "HostAddress");
         $this->host_protocol_version = $cfg->getValue("Ldap", "ProtocolVersion");
@@ -382,6 +385,9 @@ class AdUserViewProvider
 
         // First, we have to find the user entry in the LDAP.
         $userEntry = $this->p_findUserEntry($objUser);
+        if ($userEntry === null) {
+            return $ret;
+        }
         $propUserId = strtolower($this->groups_to_users_attribute_value);
 
         // Create filter to find all group CNs which contains the usersEntry DN as 'member'.
@@ -403,6 +409,21 @@ class AdUserViewProvider
             $ret[] = $o;
         }
         return $ret;
+    }
+
+    public function getGroupsOfSubgroup($objSubgroup)
+    {
+        return array();
+    }
+
+    public function getSubgroupsOfGroup($objGroup)
+    {
+        return array();
+    }
+
+    public function isSubgroupInGroup($objSubgroup, $objGroup)
+    {
+        return false;
     }
 
     /**
@@ -481,6 +502,9 @@ class AdUserViewProvider
         // Get the user and group entry.
         $userEntry = $this->p_findUserEntry($objUser);
         $groupEntry = $this->p_findGroupEntry($objGroup);
+        if ($userEntry === null || $groupEntry === null) {
+            return false;
+        }
 
         $propGroupName = strtolower($this->groups_attributes[0]);
 
@@ -574,7 +598,7 @@ class AdUserViewProvider
         $attributes[] = $this->groups_to_users_attribute;
 
         // Execute search.
-        $found = parent::objectSearch($this->connection, $this->groups_base_dn, $filter, $att, 1);
+        $found = parent::objectSearch($this->connection, $this->groups_base_dn, $filter, $attributes, 1);
 
         if (!is_array($found) || count($found) <= 0)
             return NULL;
@@ -673,6 +697,11 @@ class AdUserViewProvider
             {
                 if (!property_exists($g, $gp_name))
                     continue; // The group-name property doesn't exist.
+
+                // SVN authz only allows A-Za-z0-9_- group names (skip Windows built-in groups with spaces etc.).
+                if (!preg_match('/^[A-Za-z0-9_\-]+$/', $g->$gp_name)) {
+                    continue;
+                }
 
                 try {
                     // Create group in SVNAuthFile. (throws Exception)

@@ -25,7 +25,7 @@ if( !defined('ACTION_HANDLING') ) {
 $appEngine->forwardInvalidModule(!$appEngine->isAclManagerActive());
 
 // Selected users on page.
-$selusers = get_request_var("selected_users", array());
+$selusers = (array)get_request_var("selected_users", array());
 
 // Selected roles on page.
 $selroles = get_request_var("selected_roles", array());
@@ -73,7 +73,7 @@ else
 	  if (!$appEngine->getAclManager()->save())
 	    ;//throw new Exception("Could not save ACL.");
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }

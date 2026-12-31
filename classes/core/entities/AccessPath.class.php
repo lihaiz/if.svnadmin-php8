@@ -21,6 +21,7 @@ namespace svnadmin\core\entities
 {
   class AccessPath
   {
+    public $id;
     public $path;
     public $perm;
     public $inherited;

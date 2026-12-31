@@ -34,7 +34,7 @@ $appEngine->checkUserAuthentication(true, ACL_MOD_ACCESSPATH, ACL_ACTION_DELETE)
 // HTTP Request Vars
 //
 
-$selected = get_request_var('selected_accesspaths', array());
+$selected = (array)get_request_var('selected_accesspaths', array());
 
 //
 // Validation

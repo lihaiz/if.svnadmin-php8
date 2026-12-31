@@ -158,9 +158,11 @@ class IF_SVNBaseC
 	 */
 	function encode_string($str, $dest_enc = "UTF-8")
 	{
-		if (function_exists("mb_detect_encoding") && function_exists("mb_convert_encoding"))
+		$str = (string)$str;
+		if ($str !== "" && function_exists("mb_detect_encoding") && function_exists("mb_convert_encoding"))
 		{
-			$str = mb_convert_encoding($str, $dest_enc, mb_detect_encoding($str));
+			$fromEnc = mb_detect_encoding($str, "UTF-8, ASCII, ISO-8859-1, Windows-1252", true);
+			$str = mb_convert_encoding($str, $dest_enc, $fromEnc ?: "UTF-8");
 		}
 		return $str;
 	}

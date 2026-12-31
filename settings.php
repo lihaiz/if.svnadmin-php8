@@ -164,7 +164,7 @@ if (check_request_var("save"))
 
 		$appEngine->addMessage(tr("Done."));
 	}
-	catch (Exception $except) {
+	catch (\Throwable $except) {
 		$appEngine->addException($except);
 	}
 }
@@ -264,11 +264,11 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
 					if ($connector->bind($pLdapBindDN, $pLdapBindPassword))
 						$msgOk = tr("Test passed.");
 					else
-						$msgErr = tr("Connection failed:")." ".ldap_error($connector->connection);
+						$msgErr = tr("Connection failed:")." ".$connector->error();
 				}
 				else
 				{
-					$msgErr = tr("Connection failed:")." ".ldap_error($connector->connection);
+					$msgErr = tr("Connection failed:")." ".$connector->error();
 				}
 			}
 			else
@@ -306,7 +306,7 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
 				}
 				else
 				{
-					$msgErr = tr("Connection failed:")." ".ldap_error($up->connection);
+					$msgErr = tr("Connection failed:")." ".$up->error();
 				}
 			}
 			else
@@ -344,7 +344,7 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
 				}
 				else
 				{
-					$msgErr = tr("Connection failed:")." ".ldap_error($up->connection);
+					$msgErr = tr("Connection failed:")." ".$up->error();
 				}
 			}
 			else
@@ -386,7 +386,7 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
                         'account_suffix' => '',
                     ));
                     $msgOk = "OK, BaseDN is " . $test->findBaseDn();
-                } catch (Exception $e) {
+                } catch (\Throwable $e) {
                     $msgErr = $e->getMessage();
                 }
             }
@@ -407,7 +407,7 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
 	$json->message = (empty($msgOk) ? $msgErr : $msgOk);
 
 	$php_error = error_get_last();
-	if ($php_error !== null)
+	if ($php_error !== null && error_reporting() !== 0 && in_array($php_error['type'], array(E_ERROR, E_WARNING, E_PARSE, E_USER_ERROR), true))
 	{
 		$json->php_error = $php_error;
 	}
@@ -450,7 +450,7 @@ if (check_request_var("setadmin") || $show_setadmin)
       	header("Location: index.php");
 		exit(0);
 	}
-	catch (Exception $except) {
+	catch (\Throwable $except) {
 		$appEngine->addException($except);
 	}
   }
@@ -479,7 +479,7 @@ if (check_request_var("setadmin") || $show_setadmin)
         		throw new Exception("ERROR: Can not save changes.");
         	}
         }
-        catch (Exception $e) {
+        catch (\Throwable $e) {
         	$appEngine->addException($e);
         }
 
@@ -495,7 +495,7 @@ if (check_request_var("setadmin") || $show_setadmin)
         		throw new Exception("ERROR: Can not save changes.");
         	}
         }
-        catch (Exception $e) {
+        catch (\Throwable $e) {
 			$appEngine->addException($e);
         }
 
@@ -541,10 +541,7 @@ SetValue("SVNAuthFileEx", $svnAuthFileEx);
 
 // UserViewProviderType
 $userViewProviderTypes = array("off", "passwd", "digest", "ldap");
-if ($found_adLDAP)
-{
-	array_push($userViewProviderTypes, "ad");
-}
+array_push($userViewProviderTypes, "ad");
 array_unshift($userViewProviderTypes, $cfgEngine->getValue("Engine:Providers","UserViewProviderType"));
 SetValue("userViewProviderTypes", $userViewProviderTypes);
 
@@ -555,10 +552,7 @@ SetValue("userEditProviderTypes", $userEditProviderTypes);
 
 // GroupViewProviderType
 $groupViewProviderTypes = array("off", "svnauthfile", "ldap");
-if ($found_adLDAP)
-{
-	array_push($groupViewProviderTypes, "ad");
-}
+array_push($groupViewProviderTypes, "ad");
 array_unshift($groupViewProviderTypes, $cfgEngine->getValue("Engine:Providers","GroupViewProviderType"));
 SetValue("groupViewProviderTypes", $groupViewProviderTypes);
 

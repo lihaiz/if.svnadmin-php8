@@ -19,7 +19,7 @@
  */
 class IF_Template_Exception extends Exception
 {
-  public function __construct($message="", $code=0, Exception $previous=null)
+  public function __construct($message="", $code=0, ?Exception $previous = null)
   {
     parent::__construct($message, $code, $previous);
   }
@@ -203,7 +203,7 @@ class IF_Template
    */
   private function resolveDefineCondition($conditionString)
   {
-    $conditionString = trim($conditionString);
+    $conditionString = trim($conditionString, " \n\r\t\v\0");
     $evalOk = FALSE;
 
     // Array which holds the single conditions and operators.
@@ -212,7 +212,7 @@ class IF_Template
     for ($i=0; $i<$conditionsCount; $i++)
     {
       // The current condition: ACL_USERS_VIEW or !ACL_USERS_VIEW
-      $con = trim($conditions[$i]);
+      $con = trim($conditions[$i], " \n\r\t\v\0");
 
       // Is it a ! condition?
       $reverse = FALSE;
@@ -253,7 +253,7 @@ class IF_Template
       if ($conditionsCount >= ($i+2))
       {
         $i++; // Points to operator now.
-        $operator = trim($conditions[$i]);
+        $operator = trim($conditions[$i], " \n\r\t\v\0");
         if ($operator == "&&")
         {
           if ($evalOk == FALSE)

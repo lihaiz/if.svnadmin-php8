@@ -24,9 +24,9 @@ if(!defined('ACTION_HANDLING'))
 
 $appEngine->forwardInvalidModule( !$appEngine->isGroupEditActive() );
 
-$selusers = get_request_var('selected_users', array());
-$selgroups = get_request_var('selected_groups', array());
-$selsubgroups = get_request_var('selected_subgroups', array());
+$selusers = (array)get_request_var('selected_users', array());
+$selgroups = (array)get_request_var('selected_groups', array());
+$selsubgroups = (array)get_request_var('selected_subgroups', array());
 
 // Validation.
 if ((count($selusers) <= 0 && count($selsubgroups) <= 0) || count($selgroups) <= 0)
@@ -80,7 +80,7 @@ else
 	  } //for
 	  $appEngine->getGroupEditProvider()->save();
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }

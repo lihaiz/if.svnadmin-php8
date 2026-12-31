@@ -73,7 +73,7 @@ try {
 		SetValue('ShowDumpOption', true);
 	}
 }
-catch (Exception $ex) {
+catch (\Throwable $ex) {
 	$engine->addException($ex);
 }
 

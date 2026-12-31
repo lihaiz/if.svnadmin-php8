@@ -23,7 +23,7 @@ $varParentIdentifierEnc = get_request_var('pi');
 $reponame = get_request_var("reponame");
 $repotype = get_request_var("repotype");
 
-$varParentIdentifier = rawurldecode($varParentIdentifierEnc);
+$varParentIdentifier = $varParentIdentifierEnc !== null ? rawurldecode($varParentIdentifierEnc) : null;
 
 //
 // Validation
@@ -53,7 +53,7 @@ else {
 				}
 			}
 		}
-		catch (Exception $e2) {
+		catch (\Throwable $e2) {
 			$engine->addException($e2);
 		}
 
@@ -85,11 +85,11 @@ else {
 				}
 			}
 		}
-		catch (Exception $e3) {
+		catch (\Throwable $e3) {
 			$engine->addException($e3);
 		}
 	}
-	catch (Exception $e) {
+	catch (\Throwable $e) {
 		$engine->addException($e);
 	}
 }

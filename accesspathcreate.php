@@ -32,8 +32,8 @@ if( $create )
 // HTTP request parameters.
 $varRepoEnc = get_request_var("r");
 $varPathEnc = get_request_var("p");
-$varRepo = rawurldecode($varRepoEnc);
-$varPath = rawurldecode($varPathEnc);
+$varRepo = $varRepoEnc !== null ? rawurldecode($varRepoEnc) : null;
+$varPath = $varPathEnc !== null ? rawurldecode($varPathEnc) : null;
 
 // Stick together the pre-value of the input field.
 $preFill = "";

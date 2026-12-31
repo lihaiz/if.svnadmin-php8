@@ -179,7 +179,7 @@ function GetBoolValue($varName)
 		}
 		else
 		{
-			return (boolean)$v;
+			return (bool)$v;
 		}
 	}
 	return false;

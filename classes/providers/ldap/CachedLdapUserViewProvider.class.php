@@ -125,6 +125,9 @@ class CachedLdapUserViewProvider
 	public function getUsers($withStarUser=true)
 	{
 		$cached_users = $this->_cache->getData("users");
+		if (!is_array($cached_users)) {
+			$cached_users = array();
+		}
 		$users = array();
 
 		for ($i = 0; $i < count($cached_users); ++$i) {

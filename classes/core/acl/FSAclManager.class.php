@@ -180,9 +180,18 @@ namespace svnadmin\core\acl
       if ($this->assignments == null)
         return $roles;
 
-      if (isset($this->assignments[$objUser->getName()]) && is_array($this->assignments[$objUser->getName()]))
+      $userKey = $objUser->getName();
+      if (!isset($this->assignments[$userKey])) {
+        foreach (array_keys($this->assignments) as $k) {
+          if (strcasecmp($k, (string)$userKey) === 0) {
+            $userKey = $k;
+            break;
+          }
+        }
+      }
+      if (isset($this->assignments[$userKey]) && is_array($this->assignments[$userKey]))
       {
-        foreach ($this->assignments[$objUser->getName()] as $rolename => &$noval)
+        foreach ($this->assignments[$userKey] as $rolename => &$noval)
         {
           $roleObj = $this->acl->getRoleByName($rolename);
           if ($roleObj != NULL)
@@ -246,7 +255,7 @@ namespace svnadmin\core\acl
       }
 
       // Count the number of left roles from the user.
-      $leftRoleCount = count($this->assignments[$objUser->getName()]);
+      $leftRoleCount = isset($this->assignments[$objUser->getName()]) && is_array($this->assignments[$objUser->getName()]) ? count($this->assignments[$objUser->getName()]) : 0;
       if ($leftRoleCount < 1)
         unset($this->assignments[$objUser->getName()]);// Remove the user section.
 
@@ -273,7 +282,7 @@ namespace svnadmin\core\acl
      */
     public function hasAdminDefined()
     {
-      $cnt = count($this->assignments);
+      $cnt = is_array($this->assignments) ? count($this->assignments) : 0;
       if ($cnt <= 0)
         return false;
 

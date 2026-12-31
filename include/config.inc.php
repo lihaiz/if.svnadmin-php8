@@ -17,13 +17,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.
  */
-error_reporting(E_ERROR);
+error_reporting(E_ALL);
 include_once("./classes/util/global.func.php");
 set_exception_handler('exception_handler');
 
 // Check PHP version.
-if (!checkPHPVersion("5.3")) {
-  echo "Wrong PHP version. The minimum required version is: 5.3";
+if (!checkPHPVersion("8.0")) {
+  echo "Wrong PHP version. The minimum required version is: 8.0";
   exit(1);
 }
 
@@ -94,7 +94,7 @@ include_once( "./classes/core/interfaces/IAclManager.iface.php" );
 include_once( "./classes/core/Engine.class.php" );
 include_once( "./classes/core/Exceptions.class.php" );
 
-if ((@include_once("src/adLDAP.php")) == TRUE)
+if (file_exists("src/adLDAP.php") && (include_once("src/adLDAP.php")) == TRUE)
 {
 	define("FOUND_LIBRARY_ADLDAP", TRUE);
 }
@@ -210,6 +210,13 @@ elseif ($cfg->getValue("Engine:Providers", "UserViewProviderType") == "ldap")
 	$appEngine->setUserViewProvider( $userView );
 }
 
+elseif ($cfg->getValue("Engine:Providers", "UserViewProviderType") == "ad")
+{
+	include_once("./classes/providers/ad/AdUserViewProvider.class.php");
+	$userView = \svnadmin\providers\ad\AdUserViewProvider::getInstance();
+	$appEngine->setUserViewProvider($userView);
+}
+
 /**
  * User edit provider.
  * LDAP is currently not supported as edit provider.
@@ -254,6 +261,13 @@ elseif($cfg->getValue("Engine:Providers", "GroupViewProviderType") == "ldap" && 
 	}
 
 	$groupView->setGroupViewEnabled(true);
+	$appEngine->setGroupViewProvider($groupView);
+}
+
+elseif ($cfg->getValue("Engine:Providers", "GroupViewProviderType") == "ad")
+{
+	include_once("./classes/providers/ad/AdUserViewProvider.class.php");
+	$groupView = \svnadmin\providers\ad\AdUserViewProvider::getInstance();
 	$appEngine->setGroupViewProvider($groupView);
 }
 

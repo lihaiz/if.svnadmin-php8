@@ -5,7 +5,7 @@ $appEngine->forwardInvalidModule( !$appEngine->isAclManagerActive() );
 // If a single role is given, we convert it into an array, otherwise lets fallback to array of roles parameter.
 $selroles = get_request_var("selected_assign_role_name");
 $selroles = $selroles != NULL ? array($selroles) : get_request_var("selected_roles", array());
-$selusers = get_request_var("selected_users", array());
+$selusers = (array)get_request_var("selected_users", array());
 
 // Validate selection.
 if (count($selroles) <= 0 || count($selusers) <= 0)
@@ -50,7 +50,7 @@ else
 
 	  $appEngine->getAclManager()->save();
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }

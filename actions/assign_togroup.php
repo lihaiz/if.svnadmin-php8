@@ -2,9 +2,9 @@
 $appEngine->forwardInvalidModule( !$appEngine->isGroupEditActive() );
 
 // Parameters.
-$selusers = get_request_var('selusers', array());
-$selgroups = get_request_var('selgroups', array());
-$selsubgroups = get_request_var('selsubgroups', array());
+$selusers = (array)get_request_var('selusers', array());
+$selgroups = (array)get_request_var('selgroups', array());
+$selsubgroups = (array)get_request_var('selsubgroups', array());
 
 // Parameters (alternative names).
 // TODO: Search for the pages which use different names and make them use the same.
@@ -72,7 +72,7 @@ else
 			} //for
 		} //for
 	}
-	catch (Exception $ex)
+	catch (\Throwable $ex)
 	{
 		$appEngine->addException($ex);
 	}

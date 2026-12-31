@@ -40,7 +40,7 @@ function if_parse_ini_file( $filename )
   while( !feof( $fh ) )
   {
     $line = fgets( $fh );
-    $line = trim( $line );
+    $line = trim( $line , " \n\r\t\v\0");
 
     if( empty( $line ) )
     {
@@ -67,12 +67,12 @@ function if_parse_ini_file( $filename )
     else // Key,Value pairs of last section header.
     {
       $splits = explode("=", $line, 2 );
-      $key = trim( $splits[0] );
+      $key = trim( $splits[0] , " \n\r\t\v\0");
       $val = NULL;
 
       if( count($splits) > 1 )
       {
-        $val = trim( $splits[1] );
+        $val = trim( $splits[1] , " \n\r\t\v\0");
       }
       $arr[$last_section_name][$key] = $val;
     }

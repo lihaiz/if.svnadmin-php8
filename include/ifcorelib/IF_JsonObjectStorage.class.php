@@ -17,18 +17,15 @@ class IF_JsonObjectStorage
 	 * @var stdClass
 	 */
 	protected $_data = null;
-	
-	/**
-	 * Creates a new instance of this class and loads data from storage file.
-	 * 
-	 * @param string $filePath Path to storage file.
-	 */
+
 	public function __construct($filePath = null)
 	{
+		$this->_data = new stdClass();
 		if ($filePath != null) {
 			self::load($filePath);
 		}
 	}
+	
 	
 	/**
 	 * Loads data from storage file.
@@ -50,8 +47,8 @@ class IF_JsonObjectStorage
 		if ($content !== false) {
 			$this->_data = json_decode($content, false, 512, 0);
 			
-			// Data must be an array!
-			if ($this->_data !== null) {
+			// Data must be an object!
+			if (is_object($this->_data)) {
 				return true;
 			}
 			else {
@@ -112,7 +109,7 @@ class IF_JsonObjectStorage
 	 */
 	public function getData($key)
 	{
-		if (property_exists($this->_data, $key)) {
+		if (is_object($this->_data) && property_exists($this->_data, $key)) {
 			return $this->_data->$key;
 		}
 		return null;
@@ -127,7 +124,7 @@ class IF_JsonObjectStorage
 	 */
 	public function objectCast($obj, $className)
 	{
-		if (class_exists($className)) {
+		if (class_exists($className) && (is_object($obj) || is_array($obj))) {
 			$class = new $className;
 			foreach ($obj as $propertyName => $propertyValue) {
 				$class->$propertyName = $propertyValue;

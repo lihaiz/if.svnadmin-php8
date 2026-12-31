@@ -41,10 +41,10 @@ if (!($engine->getConfig()->getValueAsBoolean('GUI', 'RepositoryDeleteEnabled', 
 //
 
 $varParentIdentifierEnc = get_request_var('pi');
-$selrepos = get_request_var("selected_repos", array());
+$selrepos = (array)get_request_var("selected_repos", array());
 $remove_accesspaths = check_request_var('delete_ap');
 
-$varParentIdentifier = rawurldecode($varParentIdentifierEnc);
+$varParentIdentifier = $varParentIdentifierEnc !== null ? rawurldecode($varParentIdentifierEnc) : null;
 
 //
 // Validation
@@ -78,14 +78,14 @@ else {
 					}
 					$appEngine->getAccessPathEditProvider()->save();
         		}
-        		catch (Exception $ex2) {
+        		catch (\Throwable $ex2) {
         			$appEngine->addException($ex2);
         		}
         	} // if ($remove_accesspath)
 
 		}
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }

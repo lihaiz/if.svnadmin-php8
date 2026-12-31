@@ -2,9 +2,9 @@
 $appEngine->checkUserAuthentication(true, ACL_MOD_ACCESSPATH, ACL_ACTION_ASSIGN);
 
 // Required variables.
-$selusers  = get_request_var('selected_users', array());
-$selgroups = get_request_var('selected_groups', array());
-$selpaths  = get_request_var('selected_accesspaths', array());
+$selusers = (array)get_request_var('selected_users', array());
+$selgroups = (array)get_request_var('selected_groups', array());
+$selpaths = (array)get_request_var('selected_accesspaths', array());
 $selperm   = get_request_var('permission'); // TODO: There is no check, whether this var is given!
 
 if (count($selpaths) <= 0 || (count($selusers) <= 0 && count($selgroups) <= 0))
@@ -59,7 +59,7 @@ else
 				}
 				$appEngine->addMessage(tr("Grant %0 permission to %1 on %2", array($oP->perm, $oU->name, $oAP->path)));
 			}
-			catch (Exception $e) {
+			catch (\Throwable $e) {
 				$appEngine->addException($e);
 			}
     	}
@@ -78,7 +78,7 @@ else
 	      	}
 	      	$appEngine->addMessage(tr("Grant %0 permission to %1 on %2", array($oP->perm, $oG->name, $oAP->path)));
 	      }
-	      catch (Exception $e) {
+	      catch (\Throwable $e) {
 	      	$appEngine->addException($e);
 	      }
 	    }
@@ -87,7 +87,7 @@ else
 	  // Save changes!
 	  $appEngine->getAccessPathEditProvider()->save();
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }

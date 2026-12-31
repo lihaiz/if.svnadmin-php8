@@ -25,7 +25,7 @@ if (!defined('ACTION_HANDLING'))
 $appEngine->forwardInvalidModule( !$appEngine->isGroupEditActive() );
 
 
-$selected = get_request_var('selected_groups', array());
+$selected = (array)get_request_var('selected_groups', array());
 if (count($selected) <= 0)
 {
   $appEngine->addException(new ValidationException(tr("You have to select at least one group.")));
@@ -51,7 +51,7 @@ else
       }
     }
   }
-  catch (Exception $ex)
+  catch (\Throwable $ex)
   {
     $appEngine->addException($ex);
   }

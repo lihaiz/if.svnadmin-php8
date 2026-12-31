@@ -184,7 +184,7 @@ class IF_SVNAuthFileC
 			for ($i = 0; $i < $arrUsersLen; ++$i)
 			{
 				if (strpos($arrUsers[$i], '@') === false)
-					$arrUsers[$i] = trim($arrUsers[$i]);
+					$arrUsers[$i] = trim($arrUsers[$i], " \n\r\t\v\0");
 				else
 					unset($arrUsers[$i]);
 			}
@@ -216,7 +216,7 @@ class IF_SVNAuthFileC
 			for ($i = 0; $i < $arrGroupsLen; ++$i)
 			{
 				if(strpos($arrGroups[$i], '@') !== false)
-					$arrGroups[$i] = str_replace('@', '', trim($arrGroups[$i]));
+					$arrGroups[$i] = str_replace('@', '', trim($arrGroups[$i], " \n\r\t\v\0"));
 				else
 					unset($arrGroups[$i]);
 			}

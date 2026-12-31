@@ -86,7 +86,7 @@ class IF_FileStorage
 					// Create the subdirectory.
 					if( !mkdir( $storePath ) )
 					{
-						throw new Exception( "Can not create subfolder: " . $oSaveDir->getAbsolutePath() );
+						throw new Exception( "Can not create subfolder: " . $storePath );
 					}
 				}
 			}

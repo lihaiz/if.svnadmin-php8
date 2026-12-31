@@ -41,8 +41,8 @@ $engine->checkUserAuthentication(true, ACL_MOD_REPO, ACL_ACTION_DUMP);
 $varParentIdentifierEnc = get_request_var('pi');
 $varRepositoryNameEnc = get_request_var('r');
 
-$varParentIdentifier = rawurldecode($varParentIdentifierEnc);
-$varRepositoryName = rawurldecode($varRepositoryNameEnc);
+$varParentIdentifier = $varParentIdentifierEnc !== null ? rawurldecode($varParentIdentifierEnc) : null;
+$varRepositoryName = $varRepositoryNameEnc !== null ? rawurldecode($varRepositoryNameEnc) : null;
 
 //
 // Validation
@@ -56,7 +56,7 @@ else {
 		$repositoryObject = new \svnadmin\core\entities\Repository($varRepositoryName, $varParentIdentifier);
 		$engine->getRepositoryEditProvider()->dump($repositoryObject);
 	}
-	catch (Exception $e) {
+	catch (\Throwable $e) {
 		\svnadmin\core\Engine::getInstance()->addException($e);
 	}
 }

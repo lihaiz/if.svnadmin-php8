@@ -6,7 +6,7 @@
  */
 class IF_Ldap_Exception extends Exception
 {
-	public function __construct($message="", $code=0, Exception $previous=null)
+	public function __construct($message="", $code=0, ?Exception $previous = null)
 	{
 		parent::__construct($message, $code, $previous);
 	}
@@ -111,20 +111,26 @@ class IF_AbstractLdapConnector
 		// http://www.openldap.org/devel/cvsweb.cgi/~checkout~/doc/drafts/draft-ietf-ldapext-ldap-c-api-xx.txt [Page 4 End]
 		$this->protocolVersion = $protocol_version;
 
-		// Set host and port.
-		if ($port == 0)
+		// Build a single LDAP-URI string (two-argument ldap_connect() is deprecated since PHP 8.3).
+		if ($port > 0)
 		{
-			$this->connection = ldap_connect($host);
+			if (preg_match('#^([a-z0-9+]+)://([^/:]+)(?::(\d+))?(.*)$#i', $host, $m)) {
+				$path = isset($m[4]) && $m[4] !== '' ? $m[4] : '/';
+				$host = $m[1] . '://' . $m[2] . ':' . (int)$port . $path;
+			} else {
+				$host = 'ldap://' . $host . ':' . (int)$port . '/';
+			}
 		}
-		else
-		{
-			$this->connection = ldap_connect($host, $port);
-		}
+		$this->connection = ldap_connect($host);
 
 		// Set protocol version.
 		if ($this->connection)
 		{
 			ldap_set_option($this->connection, LDAP_OPT_PROTOCOL_VERSION, $protocol_version);
+			// Do not chase cross-domain LDAP referrals (AD returns referrals that often fail with "Operations error").
+			ldap_set_option($this->connection, LDAP_OPT_REFERRALS, 0);
+			@ldap_set_option($this->connection, LDAP_OPT_NETWORK_TIMEOUT, 10);
+			@ldap_set_option($this->connection, LDAP_OPT_TIMELIMIT, 30);
 		}
 
 		return !$this->connection ? false : true;
@@ -159,10 +165,14 @@ class IF_AbstractLdapConnector
 	 */
 	public function bind($username, $password)
 	{
-		$username = $this->prepareQueryString($username);
-		$password = $this->prepareQueryString($password);
+		if (!($this->connection instanceof \LDAP\Connection)) {
+			return false;
+		}
+		$username = (string)$this->prepareQueryString($username);
+		$password = (string)$this->prepareQueryString($password);
 
-		if (ldap_bind($this->connection, $username, $password))
+		// Suppress PHP warning on invalid credentials; caller checks return value / ldap_error().
+		if (@ldap_bind($this->connection, $username, $password))
 		{
 			return true;
 		}
@@ -176,7 +186,10 @@ class IF_AbstractLdapConnector
 	 */
 	public function error()
 	{
-		return ldap_error($this->connection);
+		if ($this->connection instanceof \LDAP\Connection) {
+			return ldap_error($this->connection);
+		}
+		return "Not connected to LDAP server";
 	}
 
 	/**
@@ -186,7 +199,10 @@ class IF_AbstractLdapConnector
 	 */
 	public function errno()
 	{
-		return ldap_errno($this->connection);
+		if ($this->connection instanceof \LDAP\Connection) {
+			return ldap_errno($this->connection);
+		}
+		return -1;
 	}
 
 	/**
@@ -227,7 +243,7 @@ class IF_AbstractLdapConnector
 		}
 		else if ($this->protocolVersion <= 2)
 		{
-			$str = if_ensure_utf8_encoding($str);
+			$str = if_ensure_utf8_decoding($str);
 		}
 		return $str;
 	}
@@ -247,14 +263,16 @@ class IF_AbstractLdapConnector
 		$base_dn = $this->prepareQueryString($base_dn);
 		$search_filter = $this->prepareQueryString($search_filter);
 
-		$sr = ldap_read($conn, $base_dn, $search_filter, $return_attributes);
+		$sr = @ldap_read($conn, $base_dn, $search_filter, $return_attributes ?: []);
 
 		if ($sr)
 		{
 			$entries = ldap_get_entries($conn, $sr);
-			$entry = $entries[0];
-			$u = $this->createObjectFromEntry($entry);
-			return $u;
+			if ($entries && isset($entries["count"]) && $entries["count"] > 0) {
+				$entry = $entries[0];
+				$u = $this->createObjectFromEntry($entry);
+				return $u;
+			}
 		}
 		return false;
 	}
@@ -278,40 +296,54 @@ class IF_AbstractLdapConnector
 	{
 		$base_dn = $this->prepareQueryString($base_dn);
 		$search_filter = $this->prepareQueryString($search_filter);
+		$return_attributes = is_array($return_attributes) ? array_values(array_filter($return_attributes, 'strlen')) : [];
+		$limit = (int)$limit;
 
 		$ret = array();
 		$pageCookie = "";
-		do {
-			if (function_exists("ldap_control_paged_result") && function_exists("ldap_control_paged_result_response")) {
-				ldap_control_paged_result($conn, $this->ldapSearchPageSize, true, $pageCookie);
-			}
 
-			// Start search in LDAP directory.
-			$sr = ldap_search($conn, $base_dn, $search_filter, $return_attributes, 0, $limit);
+		do {
+			$pageSize = $limit > 0 ? min($this->ldapSearchPageSize, $limit) : $this->ldapSearchPageSize;
+			$controls = array(
+				array(
+					"oid" => LDAP_CONTROL_PAGEDRESULTS,
+					"isCritical" => false,
+					"value" => array("size" => $pageSize, "cookie" => $pageCookie),
+				),
+			);
+
+			// Start search in LDAP directory (size limit still caps total server-side if given).
+			$sr = @ldap_search($conn, $base_dn, $search_filter, $return_attributes, 0, 0, LDAP_DEREF_NEVER, 0, $controls);
 			if (!$sr)
 				break;
 
+			$resultControls = array();
+			if (!ldap_parse_result($conn, $sr, $errcode, $matcheddn, $errmsg, $referrals, $resultControls)) {
+				break;
+			}
+
 			// Get the found entries as array.
-			$entries = ldap_get_entries($conn,$sr);
-			if (!$entries)
+			$entries = ldap_get_entries($conn, $sr);
+			if (!$entries || !isset($entries["count"]))
 				break;
 
 			$count = $entries["count"];
 			for ($i = 0; $i < $count; ++$i) {
-				// A $entry (array) contains all attributes of a single dataset from LDAP.
+				if ($limit > 0 && count($ret) >= $limit) {
+					break 2;
+				}
 				$entry = $entries[$i];
-
-				// Create a new object which will hold the attributes.
-				// And add the default attribute "dn".
 				$o = self::createObjectFromEntry($entry);
 				$ret[] = $o;
 			}
 
-			if (function_exists("ldap_control_paged_result") && function_exists("ldap_control_paged_result_response")) {
-				ldap_control_paged_result_response($conn, $sr, $pageCookie);
+			$pageCookie = $resultControls[LDAP_CONTROL_PAGEDRESULTS]["value"]["cookie"] ?? "";
+			// Stop if server returned more than page size despite size limit
+			if ($limit > 0 && count($ret) >= $limit) {
+				break;
 			}
 		}
-		while ($pageCookie !== null && $pageCookie != "");
+		while ($pageCookie !== "");
 		return $ret;
 	}
 
@@ -323,23 +355,27 @@ class IF_AbstractLdapConnector
     $resultCount = 0;
     $pageCookie = "";
     do {
-      if (function_exists("ldap_control_paged_result") && function_exists("ldap_control_paged_result_response")) {
-        ldap_control_paged_result($conn, $this->ldapSearchPageSize, true, $pageCookie);
-      }
+      $controls = array(
+        array(
+          "oid" => LDAP_CONTROL_PAGEDRESULTS,
+          "isCritical" => false,
+          "value" => array("size" => $this->ldapSearchPageSize, "cookie" => $pageCookie),
+        ),
+      );
 
-      // Start search in LDAP directory.
-      $sr = ldap_search($conn, $base_dn, $search_filter, array(), 0, 0);
+      $sr = @ldap_search($conn, $base_dn, $search_filter, array(), 0, 0, LDAP_DEREF_NEVER, 0, $controls);
       if (!$sr)
         break;
+
+      $resultControls = array();
+      ldap_parse_result($conn, $sr, $errcode, $matcheddn, $errmsg, $referrals, $resultControls);
 
       // Get number of found results.
       $resultCount += ldap_count_entries($conn, $sr);
 
-      if (function_exists("ldap_control_paged_result") && function_exists("ldap_control_paged_result_response")) {
-        ldap_control_paged_result_response($conn, $sr, $pageCookie);
-      }
+      $pageCookie = $resultControls[LDAP_CONTROL_PAGEDRESULTS]["value"]["cookie"] ?? "";
     }
-    while ($pageCookie !== null && $pageCookie != "");
+    while ($pageCookie !== "");
     return $resultCount;
   }
 
@@ -358,13 +394,17 @@ class IF_AbstractLdapConnector
 		// Create a new user object which will hold the attributes.
 		// And add the default attribute "dn".
 		$u = new stdClass;
-		$u->dn = $this->prepareResultString($entry["dn"]);
+		if (!is_array($entry)) {
+			return $u;
+		}
+		$u->dn = $this->prepareResultString(isset($entry["dn"]) ? $entry["dn"] : "");
 
 		// The number of attributes inside the $entry array.
-		$att_count = $entry["count"];
+		$att_count = isset($entry["count"]) ? (int)$entry["count"] : 0;
 
 		for($j=0; $j<$att_count; $j++)
 		{
+			if (!isset($entry[$j]) || !isset($entry[$entry[$j]])) continue;
 			$attr_name = $entry[$j];
 			$attr_value = $entry[$attr_name];
 			$attr_value_count = $entry[$attr_name]["count"];

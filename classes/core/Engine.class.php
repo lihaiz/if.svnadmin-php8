@@ -169,7 +169,7 @@ class Engine
 	 *
 	 * @param \Exception $ex
 	 */
-	public function addException(\Exception $ex)
+	public function addException(\Throwable $ex)
 	{
 		$this->m_exceptions[] = $ex;
 	}
@@ -244,7 +244,7 @@ class Engine
 	 * @param bool $immediate Wheather the forward should be handled immediatly by calling "exit(0)"
 	 * @param int $returnCode The return code of "exit()" call. Based on $immediate parameter.
 	 */
-	public function forward($location, array $args=null, $immediate = false, $returnCode = 0)
+	public function forward($location, ?array $args = null, $immediate = false, $returnCode = 0)
 	{
 		// Handle custom parameters.
 		$params = "";
@@ -275,7 +275,7 @@ class Engine
 	 * @param string $errorType
 	 * @param array $args Parameters for the forward
 	 */
-	public function forwardError($errorType, array $args=null)
+	public function forwardError($errorType, ?array $args = null)
 	{
 		if ($args == null)
 		{

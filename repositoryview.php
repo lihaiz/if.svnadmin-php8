@@ -40,8 +40,8 @@ $varParentIdentifierEnc = get_request_var('pi');
 $varRepoEnc = get_request_var('r');
 $varPathEnc = get_request_var('p');
 
-$varParentIdentifier = rawurldecode($varParentIdentifierEnc);
-$varRepo = rawurldecode($varRepoEnc);
+$varParentIdentifier = $varParentIdentifierEnc !== null ? rawurldecode($varParentIdentifierEnc) : null;
+$varRepo = $varRepoEnc !== null ? rawurldecode($varRepoEnc) : null;
 $varPath = is_null($varPathEnc) ? null : rawurldecode($varPathEnc);
 
 //
@@ -49,6 +49,8 @@ $varPath = is_null($varPathEnc) ? null : rawurldecode($varPathEnc);
 //
 
 $oR = new \svnadmin\core\entities\Repository($varRepo, $varParentIdentifier);
+
+SetValue("Repository", $oR);
 
 try {
 	// Get the files of the selected repository path.
@@ -109,13 +111,12 @@ try {
 	SetValue("ApacheWebLink", $hasApacheWebLink);
 	SetValue("CustomWebLink", $hasCustomWebLink);
 	SetValue("ItemList", $itemList);
-	SetValue("Repository", $oR);
 	SetValue("BackLinkPath", $backLinkPath);
 	SetValue("BackLinkPathEncoded", rawurlencode($backLinkPath));
 	SetValue("CurrentPath", $varPath);
 	SetValue("RepositoryRoot", $isRepositoryRoot);
 }
-catch (Exception $ex) {
+catch (\Throwable $ex) {
 	$engine->addException($ex);
 }
 ProcessTemplate("repository/repositoryview.html.php");

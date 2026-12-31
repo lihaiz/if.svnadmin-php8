@@ -407,6 +407,9 @@ class LdapUserViewProvider extends \IF_AbstractLdapConnector
 
 		// First, we have to find the user entry in the LDAP.
 		$userEntry = $this->p_findUserEntry($objUser);
+		if ($userEntry === null) {
+			return $ret;
+		}
     	$propUserId = strtolower($this->groups_to_users_attribute_value);
 
 		// Create filter to find all group CNs which contains the usersEntry DN as 'member'.
@@ -516,6 +519,9 @@ class LdapUserViewProvider extends \IF_AbstractLdapConnector
 		// Get the user and group entry.
 		$userEntry = $this->p_findUserEntry($objUser);
 		$groupEntry = $this->p_findGroupEntry($objGroup);
+		if ($userEntry === null || $groupEntry === null) {
+			return false;
+		}
 
 		$propGroupName = strtolower($this->groups_attributes[0]);
 
@@ -632,7 +638,7 @@ class LdapUserViewProvider extends \IF_AbstractLdapConnector
 		$attributes[] = $this->groups_to_users_attribute;
 
 		// Execute search.
-		$found = parent::objectSearch($this->connection, $this->groups_base_dn, $filter, $att, 1);
+		$found = parent::objectSearch($this->connection, $this->groups_base_dn, $filter, $attributes, 1);
 
 		if (!is_array($found) || count($found) <= 0)
 			return NULL;

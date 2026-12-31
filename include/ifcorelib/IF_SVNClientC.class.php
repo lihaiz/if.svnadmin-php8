@@ -85,6 +85,10 @@ class IF_SVNClientC extends IF_SVNBaseC
 		}
 		
 		for ($i = 0; $i < count($paths); ++$i) {
+			// Modern Subversion requires a URL (e.g. file://...) instead of a bare local filesystem path for 'svn mkdir'.
+			if (preg_match('#^[a-zA-Z]:[\\/]|^/#', $paths[$i])) {
+				$paths[$i] = 'file://' . $paths[$i];
+			}
 			$paths[$i] = $this->encode_url_path($paths[$i]);
 		}
 
@@ -125,6 +129,9 @@ class IF_SVNClientC extends IF_SVNBaseC
 			$args["--config-dir"] = rawurlencode($this->config_directory);
 		}
 
+		if (preg_match('#^/#', $path)) {
+			$path = 'file://' . $path;
+		}
 		$command = self::create_svn_command($this->svnExe, "ls", self::encode_url_path($path), $args, true);
 
 		$proc_descr = array(
@@ -175,7 +182,6 @@ class IF_SVNClientC extends IF_SVNBaseC
 		}
 
 		// Free resources.
-		xml_parser_free($xml_parser);
 		fclose($pipes[0]);
 		fclose($pipes[1]);
 		fclose($pipes[2]);
@@ -251,22 +257,22 @@ class IF_SVNClientC extends IF_SVNBaseC
   {
   	switch ($this->curTag)
   	{
-  		case "NAME";
+  		case "NAME":
   		  if ($tagdata === false || $tagdata === "")
   		    return;
-  		  $this->curList->curEntry->name.= self::encode_string(trim($tagdata));
+  		  $this->curList->curEntry->name.= self::encode_string(trim($tagdata, " \n\r\t\v\0"));
   		  break;
 
   		case "AUTHOR":
   			if ($tagdata === false || $tagdata === "")
           return;
-  			$this->curList->curEntry->author.= trim($tagdata);
+  			$this->curList->curEntry->author.= trim($tagdata, " \n\r\t\v\0");
   			break;
 
   		case "DATE":
   			if ($tagdata === false || $tagdata === "")
           return;
-  			$this->curList->curEntry->date.= trim($tagdata);
+  			$this->curList->curEntry->date.= trim($tagdata, " \n\r\t\v\0");
   			break;
   	}
   }

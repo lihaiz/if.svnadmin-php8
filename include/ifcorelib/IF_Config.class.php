@@ -57,7 +57,7 @@ class IF_Config
 		$last_section_name = NULL;
 		while (!feof($fh)) {
 			$line = fgets($fh);
-			$line = trim($line);
+			$line = trim($line, " \n\r\t\v\0");
 
 			// skip empty lines
 			if (empty($line)) {
@@ -80,11 +80,11 @@ class IF_Config
 			// "key=value" pairs of last section header
 			else {
 				$splits = explode('=', $line, 2);
-				$key = trim($splits[0]);
+				$key = trim($splits[0], " \n\r\t\v\0");
 				$val = NULL;
 
 				if (count($splits) > 1) {
-					$val = trim($splits[1]);
+					$val = trim($splits[1], " \n\r\t\v\0");
 				}
 				$this->items[$last_section_name][$key] = $val;
 			}

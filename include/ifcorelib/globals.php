@@ -63,14 +63,15 @@ function if_json_last_error_message($code = null)
  */
 function if_ensure_utf8_encoding($data)
 {
-	if (function_exists("mb_detect_encoding"))
-	{
-		if (mb_detect_encoding($data) == "UTF-8") {
+	$data = (string)$data;
+	if ($data === '') {
+		return $data;
+	}
+	if (function_exists("mb_convert_encoding")) {
+		if (mb_detect_encoding($data, "UTF-8, ASCII", true)) {
 			return $data;
 		}
-		else {
-			return utf8_encode($data);
-		}
+		return mb_convert_encoding($data, "UTF-8", "ISO-8859-1");
 	}
 	return $data;
 }
@@ -84,16 +85,15 @@ function if_ensure_utf8_encoding($data)
  */
 function if_ensure_utf8_decoding($data)
 {
-	if (function_exists("mb_detect_encoding"))
-	{
-		if (mb_detect_encoding($data) == "UTF-8")
-		{
-			return utf8_decode($data);
+	$data = (string)$data;
+	if ($data === '') {
+		return $data;
+	}
+	if (function_exists("mb_convert_encoding")) {
+		if (mb_detect_encoding($data, "UTF-8, ASCII", true)) {
+			return mb_convert_encoding($data, "ISO-8859-1", "UTF-8");
 		}
-		else
-		{
-			return $data;
-		}
+		return $data;
 	}
 	return $data;
 }
@@ -217,7 +217,7 @@ function if_array_remove_object_element(&$arr, $obj, $compare_property)
 
 function currentScriptFileName()
 {
-  $parts = explode("/", $_SERVER["SCRIPT_NAME"]);
+  $parts = explode("/", isset($_SERVER["SCRIPT_NAME"]) ? $_SERVER["SCRIPT_NAME"] : "");
   return $parts[count($parts)-1];
 }
 ?>

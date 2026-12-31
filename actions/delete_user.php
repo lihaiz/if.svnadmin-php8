@@ -25,7 +25,7 @@ if (!defined('ACTION_HANDLING'))
 $appEngine->forwardInvalidModule(!$appEngine->isUserEditActive());
 $appEngine->checkUserAuthentication(true, ACL_MOD_USER, ACL_ACTION_DELETE);
 
-$selusers = get_request_var('selected_users', array());
+$selusers = (array)get_request_var('selected_users', array());
 
 if (count($selusers) <= 0)
 {
@@ -107,7 +107,7 @@ else
 	    $appEngine->getAclManager()->save();
 	    
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }

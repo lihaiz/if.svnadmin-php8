@@ -37,9 +37,9 @@ $engine->checkUserAuthentication(true, ACL_MOD_ACCESSPATH, ACL_ACTION_UNASSIGN);
 // HTTP Request Vars
 //
 
-$selusers = get_request_var('selected_users', array());
-$selgroups = get_request_var('selected_groups', array());
-$selpaths = get_request_var('selected_accesspaths', array());
+$selusers = (array)get_request_var('selected_users', array());
+$selgroups = (array)get_request_var('selected_groups', array());
+$selpaths = (array)get_request_var('selected_accesspaths', array());
 
 //
 // Validation
@@ -84,7 +84,7 @@ else {
 					else
 						$engine->addException(new Exception(tr("Can not remove user %0 from access path %1", array($oU->name, $oAP->path))));
 				}
-				catch (Exception $e) {
+				catch (\Throwable $e) {
 					$engine->addException($e);
 				}
 			}
@@ -104,14 +104,14 @@ else {
 					else
 						$engine->addException(new Exception(tr("Can not remove group %0 from access path %1", array($oG->name, $oAP->path))));
 				}
-				catch (Exception $e) {
+				catch (\Throwable $e) {
 					$engine->addException($e);
 				}
 			}
 		}
 		$engine->getAccessPathEditProvider()->save();
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }

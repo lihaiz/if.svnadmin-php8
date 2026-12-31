@@ -29,7 +29,7 @@ else
       $appEngine->addException(new Exception(tr("An unknown error occured. Check your configuration, please.")));
     }
   }
-  catch (Exception $ex)
+  catch (\Throwable $ex)
   {
     $appEngine->addException($ex);
   }

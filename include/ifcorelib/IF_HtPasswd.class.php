@@ -286,7 +286,7 @@ class IF_HtPasswd
     while( !feof( $fh ) )
     {
       $line = fgets( $fh );
-      $line = trim( $line );
+      $line = trim( $line , " \n\r\t\v\0");
 
       if( empty( $line ) )
       {

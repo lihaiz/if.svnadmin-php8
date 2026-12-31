@@ -57,12 +57,12 @@ try {
 					throw new Exception(tr("An unknown error occured. Check your configuration, please."));
 			}
 		}
-		catch (Exception $except) {
+		catch (\Throwable $except) {
 			$E->addException($except);
 		}
 	}
 }
-catch (Exception $excep) {
+catch (\Throwable $excep) {
 	$E->addException($excep);
 }
 ?>

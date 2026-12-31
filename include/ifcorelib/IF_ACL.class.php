@@ -1,7 +1,7 @@
 <?php
 class IF_ACL_Exception extends Exception
 {
-  public function __construct($message="", $code=0, Exception $previous=null)
+  public function __construct($message="", $code=0, ?Exception $previous = null)
   {
     parent::__construct($message, $code, $previous);
   }
@@ -42,7 +42,7 @@ class IF_ACL
    * Adds a new role to the ACL.
    * @param IF_ACLRole $role The new role.
    */
-  public function addRole(IF_ACLRole $role, array $parents=null)
+  public function addRole(IF_ACLRole $role, ?array $parents = null)
   {
     // Add the role to the list of roles.
     $this->roles[$role->getName()] = array( "object" => $role,

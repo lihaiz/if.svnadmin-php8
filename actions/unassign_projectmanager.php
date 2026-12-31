@@ -7,8 +7,8 @@ if(!defined('ACTION_HANDLING'))
 $appEngine->forwardInvalidModule(!$appEngine->isAuthenticationActive());
 $appEngine->checkUserAuthentication(true, ACL_MOD_PROJECTMANAGER, ACL_ACTION_UNASSIGN);
 
-$selusers = get_request_var("selected_users", array());
-$selpaths = get_request_var("selected_accesspaths", array());
+$selusers = (array)get_request_var("selected_users", array());
+$selpaths = (array)get_request_var("selected_accesspaths", array());
 
 if (count($selusers) <= 0 || count($selpaths) <= 0)
 {
@@ -36,7 +36,7 @@ else
 	  }
 	  $appEngine->getAclManager()->save();
 	}
-	catch (Exception $ex) {
+	catch (\Throwable $ex) {
 		$appEngine->addException($ex);
 	}
 }
