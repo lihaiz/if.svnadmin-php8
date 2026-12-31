@@ -73,6 +73,9 @@ function if_parse_ini_file( $filename )
       if( count($splits) > 1 )
       {
         $val = trim( $splits[1] , " \n\r\t\v\0");
+      if( strlen($val) >= 2 && $val[0] === '"' && substr($val, -1) === '"' ) {
+        $val = stripcslashes( substr($val, 1, -1) );
+      }
       }
       $arr[$last_section_name][$key] = $val;
     }
@@ -118,7 +121,11 @@ function if_write_ini_file( $dest_filename, $data )
     {
       foreach( $section_data as $key=>$val ) // iterate key/value pairs of section.
       {
-        fwrite( $fh, "$key=$val\n" );
+        $vstr = (string)$val;
+        if( $vstr !== '' && (preg_match('/[\s#;="]/', $vstr) || $vstr !== trim($vstr)) ) {
+          $vstr = '"' . addcslashes($vstr, "\"\\") . '"';
+        }
+        fwrite( $fh, $key . "=" . $vstr . "\n" );
       }
     }
   }

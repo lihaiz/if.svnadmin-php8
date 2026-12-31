@@ -339,7 +339,16 @@ if ($cfg->getValue("Engine:Providers", "RepositoryEditProviderType") == "svnclie
 /**
  * Authentication status.
  */
-if ($cfg->getValue("Engine:Providers", "AuthenticationStatus") == "basic")
+$authStatus = $cfg->getValue("Engine:Providers", "AuthenticationStatus");
+if ($authStatus === 'off') {
+  // Authentication disabled: initialize session and ACL manager without authenticator.
+  session_start();
+  include_once("./classes/core/acl/FSAclManager.class.php");
+  $o = new \svnadmin\core\acl\FSAclManager($cfg->getValue("ACLManager", "UserRoleAssignmentFile"));
+  $appEngine->setAclManager($o);
+  $appTemplate->setAcl($appEngine);
+}
+elseif ($authStatus == "basic")
 {
   include( "./classes/providers/EngineBaseAuthenticator.class.php" );
   session_start();

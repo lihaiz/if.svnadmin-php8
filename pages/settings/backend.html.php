@@ -56,7 +56,40 @@ $(document).ready(function(){
     "#LdapGroupTestResult");
   });
 
-<?php if (GetBoolValue("FOUND_LIBRARY_ADLDAP")): ?>
+  $('#AuthStatus').change(updateSettingsSelection);
+  $('#AdLdapUserTest').click(function(){
+    testSettings("AdLdapUser", {
+      AdDomainController: $("#AdDomainController").val(),
+      LdapHostAddress: $("#LdapHostAddress").val(),
+      LdapProtocolVersion: $("#LdapProtocolVersion").val() || "3",
+      LdapBindDN: $("#LdapBindDN").val() || $("#AdBindUser").val(),
+      LdapBindPassword: $("#LdapBindPassword").val(),
+      AdBindUser: $("#AdBindUser").val(),
+      AdBindPassword: $("#AdBindPassword").val(),
+      LdapUserBaseDn: $("#LdapUserBaseDn").val(),
+      LdapUserSearchFilter: $("#LdapUserSearchFilter").val(),
+      LdapUserAttributes: $("#LdapUserAttributes").val()
+    }, "#AdLdapUserTestResult");
+  });
+  $('#TestUserLoginBtn').click(function(){
+    testSettings("TestUserLogin", {
+      TestLoginUser: $("#TestLoginUser").val(),
+      TestLoginPass: $("#TestLoginPass").val(),
+      UserViewProviderType: $("#UserViewProviderType").val(),
+      AdDomainController: $("#AdDomainController").val(),
+      LdapHostAddress: $("#LdapHostAddress").val(),
+      LdapProtocolVersion: $("#LdapProtocolVersion").val() || "3",
+      LdapBindDN: $("#LdapBindDN").val() || $("#AdBindUser").val(),
+      LdapBindPassword: $("#LdapBindPassword").val(),
+      AdBindUser: $("#AdBindUser").val(),
+      AdBindPassword: $("#AdBindPassword").val(),
+      LdapUserBaseDn: $("#LdapUserBaseDn").val(),
+      LdapUserSearchFilter: $("#LdapUserSearchFilter").val(),
+      LdapUserAttributes: $("#LdapUserAttributes").val()
+    }, "#TestUserLoginResult");
+  });
+
+<?php if (true): ?>
   $('#AdDomainControllerDetect').click(function(){
       getSettings("AdDomainControllerDetect", {AdDomainName: $("#AdDomainName").val()}, "#AdDomainController");
   });
@@ -111,6 +144,16 @@ $(document).ready(function(){
     </tr>
   </thead>
   <tbody>
+    <tr>
+      <td><?php Translate("Web interface authentication"); ?></td>
+      <td>
+        <select name="AuthenticationStatus" id="AuthStatus">
+          <option value="basic" <?php if (GetValue('AuthStatus') !== 'off') print('selected="selected"'); ?>><?php Translate("Enabled (Basic login with User provider)"); ?></option>
+          <option value="off" <?php if (GetValue('AuthStatus') === 'off') print('selected="selected"'); ?>><?php Translate("Disabled (open access / no login)"); ?></option>
+        </select>
+        <small><?php Translate("Use Basic login backed by AD, LDAP or passwd provider."); ?></small>
+      </td>
+    </tr>
     <tr>
       <td><?php Translate("User view provider type:"); ?></td>
       <td>
@@ -296,7 +339,7 @@ $(document).ready(function(){
     <tr>
       <td><?php Translate("Bind password"); ?><br><small><b><?php Translate("Example"); ?>:</b> <?php PrintStringValue("LdapBindPasswordEx"); ?></small></td>
       <td>
-        <input type="password" name="LdapBindPassword" id="LdapBindPassword" value="<?php PrintStringValue("LdapBindPassword"); ?>">
+        <input type="password" name="LdapBindPassword" id="LdapBindPassword" value="" autocomplete="new-password" placeholder="<?php Translate("Leave blank to keep unchanged"); ?>">
         <input type="button" id="LdapConnectTest" value="<?php Translate("Test"); ?>">
         <span id="LdapConnectTestResult" style="display:none;"></span>
       </td>
@@ -377,7 +420,7 @@ $(document).ready(function(){
 </table>
 <br>
 
-<?php if (GetBoolValue("FOUND_LIBRARY_ADLDAP")): ?>
+<?php if (true): ?>
 
 <!-- AD connection -->
 <table class="datatable settings" id="tbl_adconnection">
@@ -410,9 +453,11 @@ $(document).ready(function(){
     <tr>
         <td><?php Translate("Bind password"); ?><br><small><b><?php Translate("Example"); ?>:</b> <?php PrintStringValue("AdBindPasswordEx"); ?></small></td>
         <td>
-            <input type="password" name="AdBindPassword" id="AdBindPassword" value="<?php PrintStringValue("AdBindPassword"); ?>">
-            <input type="button" id="AdConnectionTest" value="<?php Translate("Test"); ?>">
+            <input type="password" name="AdBindPassword" id="AdBindPassword" value="" autocomplete="new-password" placeholder="<?php Translate("Leave blank to keep unchanged"); ?>">
+            <input type="button" id="AdConnectionTest" value="<?php Translate("Test connection"); ?>">
+            <input type="button" id="AdLdapUserTest" value="<?php Translate("Test AD users search"); ?>">
             <span id="AdConnectionTestResult" style="display:none;"></span>
+            <span id="AdLdapUserTestResult" style="display:none;"></span>
         </td>
     </tr>
     </tbody>
@@ -444,6 +489,24 @@ $(document).ready(function(){
 <br>
 
 <?php endif; ?>
+
+<!-- Third-party login test & preset presets -->
+<table class="datatable settings" id="tbl_ad_login_test">
+  <colgroup><col width="50%"><col width="50%"></colgroup>
+  <thead><tr><th colspan="2"><?php Translate("Test AD / LDAP user login (without changing session)"); ?></th></tr></thead>
+  <tbody>
+    <tr>
+      <td><?php Translate("Test username and password"); ?><br><small><?php Translate("Checks a user credential against the AD/LDAP settings above. Password is never stored."); ?></small></td>
+      <td>
+        <input type="text" id="TestLoginUser" placeholder="<?php Translate("Username"); ?>" style="width:30%;">
+        <input type="password" id="TestLoginPass" placeholder="<?php Translate("Password"); ?>" autocomplete="new-password" style="width:30%;">
+        <input type="button" id="TestUserLoginBtn" value="<?php Translate("Test login"); ?>">
+        <div id="TestUserLoginResult" style="display:none; margin-top:6px;"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+<br>
 
 <input type="submit" value="<?php Translate("Save configuration"); ?>">
 

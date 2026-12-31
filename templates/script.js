@@ -409,13 +409,11 @@ function updateSettingsSelection()
   {
       $("#tbl_userfile").hide(speed);
       $("#tbl_userdigestfile").hide(speed);
-      $("#tbl_ldapconnection").hide(speed);
+      $("#tbl_ldapconnection").show(speed);
       $("#tbl_adconnection").show(speed);
-      $("#tbl_ldapuser").hide(speed);
-      if ($("#GroupViewProviderType").val() == 'ldap') {
-          alert("Can't combine LDAP and Active Directory provider x");
-          $("#GroupViewProviderType").val("ad");
-      }
+      $("#tbl_ldapuser").show(speed);
+      $("#tbl_ldapgroup").show(speed);
+
       $("#UserEditProviderType").val("off");
       $("#UserEditProviderType").attr("disabled", "disabled");
   }

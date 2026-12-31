@@ -7,6 +7,27 @@ include("include/config.inc.php");
  */
 $cfgEngine = $appEngine->getConfig();
 
+function normalizeLdapFilter($filter)
+{
+	$filter = trim((string)$filter);
+	if ($filter === '') return '(objectClass=person)';
+	$balance = substr_count($filter, '(') - substr_count($filter, ')');
+	if ($balance > 0) {
+		$filter .= str_repeat(')', $balance);
+	}
+	$balance = substr_count($filter, '(') - substr_count($filter, ')');
+	if ($balance < 0) {
+		$filter = str_repeat('(', -$balance) . $filter;
+	}
+	// Multiple adjacent clauses like "(a)(b)" -> wrap in (&(a)(b))
+	if (substr($filter, 0, 2) !== '(&' && substr($filter, 0, 2) !== '(|' && substr($filter, 0, 2) !== '(!') {
+		if (preg_match('/^\([^)]+\)\(/', $filter)) {
+			$filter = '(&' . $filter . ')';
+		}
+	}
+	return $filter;
+}
+
 /**
  * Indicates whether the "setadmin" page should be shown.
  * @global $show_setadmin bool
@@ -94,6 +115,20 @@ $pAdBindUser = get_request_var("AdBindUser");
 $pAdBindPassword = get_request_var("AdBindPassword");
 $pAdGroupFilter = get_request_var("AdGroupFilter");
 $pAdGroupStrictMode = get_request_var("AdGroupStrictMode");
+$pLdapBindPassword = (string)($pLdapBindPassword ?? '');
+$pAdBindPassword = (string)($pAdBindPassword ?? '');
+$pLdapBindDN = (string)($pLdapBindDN ?? '');
+$pLdapUserSearchFilter = (string)($pLdapUserSearchFilter ?? '');
+$pLdapGroupSearchFilter = (string)($pLdapGroupSearchFilter ?? '');
+$pAuthStatus = get_request_var("AuthenticationStatus", "basic");
+if (!in_array($pAuthStatus, array("basic", "off"), true)) {
+	$pAuthStatus = "basic";
+}
+$pLdapUserFilter = get_request_var("LdapUserFilter", "");
+$pLdapGroupFilter = get_request_var("LdapGroupFilter", "");
+$pLdapUseStartTls = get_request_var("LdapUseStartTls") ? true : false;
+$pLdapAllowAdFallback = get_request_var("LdapAllowAdFallback") ? true : false;
+$pSyncApacheAuthz = get_request_var("SyncApacheAuthz") ? true : false;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Reset first start up value.
@@ -130,12 +165,12 @@ if (check_request_var("save"))
 	$cfgEngine->setValue("Ldap", "HostAddress", $pLdapHostAddress);
 	$cfgEngine->setValue("Ldap", "ProtocolVersion", $pLdapProtocolVersion);
 	$cfgEngine->setValue("Ldap", "BindDN", $pLdapBindDN);
-	$cfgEngine->setValue("Ldap", "BindPassword", $pLdapBindPassword);
+	// Ldap BindPassword handled below (blank = keep existing)
 	$cfgEngine->setValue("Users:ldap", "BaseDN", $pLdapUserBaseDn);
-	$cfgEngine->setValue("Users:ldap", "SearchFilter", $pLdapUserSearchFilter);
+	if ($pLdapUserSearchFilter !== '') $cfgEngine->setValue("Users:ldap", "SearchFilter", $pLdapUserSearchFilter);
 	$cfgEngine->setValue("Users:ldap", "Attributes", $pLdapUserAttributes);
 	$cfgEngine->setValue("Groups:ldap", "BaseDN", $pLdapGroupBaseDn);
-	$cfgEngine->setValue("Groups:ldap", "SearchFilter", $pLdapGroupSearchFilter);
+	if ($pLdapGroupSearchFilter !== '') $cfgEngine->setValue("Groups:ldap", "SearchFilter", $pLdapGroupSearchFilter);
 	$cfgEngine->setValue("Groups:ldap", "Attributes", $pLdapGroupAttributes);
 	$cfgEngine->setValue("Groups:ldap", "GroupsToUserAttribute", $pLdapGroupsToUserAttribute);
 	$cfgEngine->setValue("Groups:ldap", "GroupsToUserAttributeValue", $pLdapGroupsToUserAttributeValue);
@@ -144,10 +179,33 @@ if (check_request_var("save"))
 		$cfgEngine->setValue('Ad', 'DomainName', $pAdDomainName);
 		$cfgEngine->setValue('Ad', 'DomainController', $pAdDomainController);
 		$cfgEngine->setValue('Ad', 'BindUser', $pAdBindUser);
-		$cfgEngine->setValue('Ad', 'BindPassword', $pAdBindPassword);
 		$cfgEngine->setValue('Groups:ad', 'Filter', $pAdGroupFilter);
 		$cfgEngine->setValue('Groups:ad', 'StrictMode', $pAdGroupStrictMode ? 'true' : 'false');
 	}
+	// Always persist AD connection settings too (AdUserViewProvider reads Ldap / Users:ldap / Groups:ldap).
+	$cfgEngine->setValue('Ad', 'DomainName', $pAdDomainName);
+	$cfgEngine->setValue('Ad', 'DomainController', $pAdDomainController);
+	$cfgEngine->setValue('Ad', 'BindUser', $pAdBindUser);
+	$cfgEngine->setValue('Groups:ad', 'Filter', $pAdGroupFilter);
+	$cfgEngine->setValue('Groups:ad', 'StrictMode', $pAdGroupStrictMode ? 'true' : 'false');
+
+	// GUI configuration of third-party auth (blank password fields mean "keep existing stored password").
+	$cfgEngine->setValue("Engine:Providers", "AuthenticationStatus", $pAuthStatus);
+	$storedLdapPass = (string)$cfgEngine->getValue("Ldap", "BindPassword", "");
+	$storedAdPass = (string)$cfgEngine->getValue("Ad", "BindPassword", "");
+	$effectiveLdapPass = $pLdapBindPassword !== '' ? $pLdapBindPassword : ($storedLdapPass !== '' ? $storedLdapPass : $pAdBindPassword);
+	$effectiveAdPass = $pAdBindPassword !== '' ? $pAdBindPassword : ($storedAdPass !== '' ? $storedAdPass : $pLdapBindPassword);
+	$cfgEngine->setValue("Ldap", "BindPassword", $effectiveLdapPass);
+	$cfgEngine->setValue("Ad", "BindPassword", $effectiveAdPass);
+
+	if ($pLdapBindDN !== '') {
+		$cfgEngine->setValue("Ldap", "BindDN", $pLdapBindDN);
+	}
+	elseif ($pUserViewProviderType === 'ad' && $pAdBindUser !== '') {
+		$cfgEngine->setValue("Ldap", "BindDN", $pAdBindUser);
+	}
+	$cfgEngine->setValue("Ldap", "UseStartTLS", $pLdapUseStartTls ? 'true' : 'false');
+	$cfgEngine->setValue("Subversion", "AuthzApacheSyncEnabled", $pSyncApacheAuthz ? 'true' : 'false');
 	$cfgEngine->setValue("Common", "FirstStart", 0);
 
 	// Save configuration now.
@@ -392,9 +450,96 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
             }
             else
             {
-                $msgErr = tr("PHP LDAP extension is not available.");
+                if (!IF_AbstractLdapConnector::isLdapExtensionEnabled()) {
+                    $msgErr = tr("PHP LDAP extension is not available.");
+                    break;
+                }
+                // Fallback AD connection test via native PHP LDAP (works without bundled adLDAP library)
+                $dc = trim($pAdDomainController ?: $pLdapHostAddress);
+                if (strpos($dc, 'ldap://') !== 0 && strpos($dc, 'ldaps://') !== 0) {
+                    $dc = 'ldap://' . $dc;
+                }
+                $bindUser = $pAdBindUser ?: $pLdapBindDN;
+                $bindPass = $pAdBindPassword !== '' ? $pAdBindPassword : $pLdapBindPassword;
+                $c = new IF_AbstractLdapConnector();
+                if ($c->connect($dc, 0, (int)($pLdapProtocolVersion ?: 3)) && $c->bind($bindUser, $bindPass)) {
+                    $baseDn = $pLdapUserBaseDn ?: 'DC=' . str_replace('.', ',DC=', preg_replace('/^.*@/', '', $bindUser));
+                    $msgOk = "AD/LDAP bind OK (" . $bindUser . ")";
+                } else {
+                    $msgErr = tr("Connection failed:") . " " . $c->error();
+                }
             }
             break;
+
+		case "AdLdapUser":
+			if (!IF_AbstractLdapConnector::isLdapExtensionEnabled()) {
+				$msgErr = tr("PHP LDAP extension is not available.");
+				break;
+			}
+			include_once("./classes/providers/ad/AdUserViewProvider.class.php");
+			$up = new \svnadmin\providers\ad\AdUserViewProvider();
+			$dc = trim($pAdDomainController ?: $pLdapHostAddress);
+			if ($dc === '') $dc = $pLdapHostAddress;
+			$bindDn = $pLdapBindDN !== '' ? $pLdapBindDN : (string)$cfgEngine->getValue("Ldap", "BindDN", $pAdBindUser);
+			$bindPw = $pLdapBindPassword !== '' ? $pLdapBindPassword : ($pAdBindPassword !== '' ? $pAdBindPassword : (string)$cfgEngine->getValue("Ldap", "BindPassword", $cfgEngine->getValue("Ad", "BindPassword", "")));
+			$up->setConnectionInformation($dc, 0, (int)($pLdapProtocolVersion ?: 3), $bindDn, $bindPw);
+			$baseDn = $pLdapUserBaseDn ?: ('DC=' . str_replace('.', ',DC=', substr($bindDn, strrpos($bindDn, '@') !== false ? strrpos($bindDn, '@') + 1 : 0)));
+			$flt = normalizeLdapFilter($pLdapUserSearchFilter ?: '(objectCategory=person)(objectClass=user)');
+			$up->setUserViewInformation($baseDn, $flt, $pLdapUserAttributes ?: 'sAMAccountName');
+			if ($up->init() === true) {
+				$users = $up->getUsers();
+				$names = array();
+				foreach (array_slice($users, 0, 15) as $u) $names[] = $u->name;
+				$msgOk = "AD user search OK. Found " . count($users) . " users. Sample: " . implode(', ', $names);
+			} else {
+				$msgErr = tr("Connection failed:") . " " . $up->error();
+			}
+			break;
+
+		case "TestUserLogin":
+			$uName = trim((string)get_request_var("TestLoginUser", ""));
+			$uPass = (string)get_request_var("TestLoginPass", "");
+			if ($uName === '' || $uPass === '') {
+				$msgErr = "Please enter a test username and password.";
+				break;
+			}
+			$authOk = false;
+			$authDetail = '';
+			try {
+				$storedLdapPw = (string)$cfgEngine->getValue("Ldap", "BindPassword", "");
+				$storedAdPw = (string)$cfgEngine->getValue("Ad", "BindPassword", "");
+				if ($pUserViewProviderType === 'ad' || $pUserViewProviderType === 'ldap') {
+					if ($pUserViewProviderType === 'ad') {
+						include_once("./classes/providers/ad/AdUserViewProvider.class.php");
+						$up = new \svnadmin\providers\ad\AdUserViewProvider();
+						$dc = trim($pAdDomainController ?: $pLdapHostAddress);
+					} else {
+						include_once("./classes/providers/ldap/LdapUserViewProvider.class.php");
+						$up = new \svnadmin\providers\ldap\LdapUserViewProvider();
+						$dc = trim($pLdapHostAddress);
+					}
+					$cfgLdapDn = (string)$cfgEngine->getValue("Ldap", "BindDN", "");
+					$bindDn = $pLdapBindDN !== '' ? $pLdapBindDN : ($cfgLdapDn !== '' ? $cfgLdapDn : $pAdBindUser);
+					$bindPw = $pLdapBindPassword !== '' ? $pLdapBindPassword : ($pAdBindPassword !== '' ? $pAdBindPassword : ($storedLdapPw !== '' ? $storedLdapPw : $storedAdPw));
+					$pv = (int)($pLdapProtocolVersion ?: 3);
+					$up->setConnectionInformation($dc, 0, $pv, $bindDn, $bindPw);
+					$baseDn = $pLdapUserBaseDn ?: (string)$cfgEngine->getValue("Users:ldap", "BaseDN", "");
+					$flt = normalizeLdapFilter($pLdapUserSearchFilter ?: (string)$cfgEngine->getValue("Users:ldap", "SearchFilter", '(objectClass=person)'));
+					$attrs = $pLdapUserAttributes ?: (string)$cfgEngine->getValue("Users:ldap", "Attributes", 'sAMAccountName');
+					$up->setUserViewInformation($baseDn, $flt, $attrs);
+					if ($up->init() !== true) {
+						$msgErr = tr("Connection failed:") . " " . $up->error();
+						break;
+					}
+					$uObj = new \svnadmin\core\entities\User($uName, $uName);
+					$authOk = $up->authenticate($uObj, $uPass);
+					$authDetail = $authOk ? "OK: user '" . $uName . "' authenticated via AD/LDAP bind." : ("Authentication failed for '" . $uName . "' (bad password or user not found).");
+				}
+			} catch (\Throwable $e) {
+				$authDetail = $e->getMessage();
+			}
+			if ($authOk) $msgOk = $authDetail; else $msgErr = $authDetail;
+			break;
 
 		default:
 			$msgErr = "Invalid request.";
@@ -407,7 +552,7 @@ if (check_request_var("dotest") && check_request_var("dotestsec"))
 	$json->message = (empty($msgOk) ? $msgErr : $msgOk);
 
 	$php_error = error_get_last();
-	if ($php_error !== null && error_reporting() !== 0 && in_array($php_error['type'], array(E_ERROR, E_WARNING, E_PARSE, E_USER_ERROR), true))
+	if ($php_error !== null && error_reporting() !== 0 && in_array($php_error['type'], array(E_ERROR, E_PARSE), true))
 	{
 		$json->php_error = $php_error;
 	}
@@ -677,6 +822,19 @@ else
 {
 	SetValue('FOUND_LIBRARY_ADLDAP', FALSE);
 }
+
+SetValue('AdDomainNameEx', 'example.com');
+SetValue('AdDomainControllerEx', 'dc1.example.com,ldap://dc2.example.com');
+SetValue('AdBindUserEx', 'CN=Administrator,CN=Users,DC=example,DC=com');
+SetValue('AdBindPasswordEx', '');
+SetValue('AdGroupFilterEx', '(objectClass=group)');
+SetValue('AuthStatus', $cfgEngine->getValue('Engine:Providers', 'AuthenticationStatus', 'basic'));
+SetValue('LdapUseStartTls', $cfgEngine->getValueAsBoolean('Ldap', 'UseStartTLS', false));
+SetValue('LdapAllowAdFallback', $cfgEngine->getValueAsBoolean('Ldap', 'AllowAdFallback', true));
+SetValue('SyncApacheAuthz', $cfgEngine->getValueAsBoolean('Subversion', 'AuthzApacheSyncEnabled', true));
+// Never render stored bind passwords into HTML; blank input means "keep unchanged"
+SetValue('LdapBindPassword', '');
+SetValue('AdBindPassword', '');
 
 // Process template.
 ProcessTemplate("settings/backend.html.php");
