@@ -27,17 +27,11 @@ $appEngine->checkUserAuthentication(true, ACL_MOD_ACCESSPATH, ACL_ACTION_ASSIGN)
 $appTR->loadModule("permissionassign");
 
 
-// Form request (legacy form fallback, kept for compatibility).
+// Form request.
 $assign = check_request_var('assign');
 if ($assign)
 {
 	$appEngine->handleAction('assign_usergrouptoaccesspath');
-}
-else
-{
-	// Share the unified mouse-driven permission workbench (same UI, same provider, dry-run + backup).
-	include("permissions.php");
-	exit(0);
 }
 
 // Basic view data.

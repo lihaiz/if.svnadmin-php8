@@ -38,9 +38,9 @@
     <?php } ?>
 
     <?php if (IsProviderActive(PROVIDER_ACCESSPATH_VIEW) && (HasAccess(ACL_MOD_ACCESSPATH, ACL_ACTION_VIEW) || HasAccess(ACL_MOD_ACCESSPATH, ACL_ACTION_ADD) || HasAccess(ACL_MOD_ACCESSPATH, ACL_ACTION_ASSIGN))) { ?>
-    <li><a href="permissions.php"><?php Translate("Access-Paths"); ?></a>
+    <li><a href="accesspathslist.php"><?php Translate("Access-Paths"); ?></a>
       <ul class="ddm-sub">
-      <?php if (HasAccess(ACL_MOD_ACCESSPATH, ACL_ACTION_VIEW)){?><li><a href="permissions.php"><b><?php Translate("Permission management"); ?></b></a></li><li><a href="accesspathslist.php"><?php Translate("Access-Paths (classic list)"); ?></a></li><?php } ?>
+      <?php if (HasAccess(ACL_MOD_ACCESSPATH, ACL_ACTION_VIEW)){?><li><a href="accesspathslist.php"><?php Translate("List"); ?></a></li><?php } ?>
       <?php if (IsProviderActive(PROVIDER_ACCESSPATH_EDIT) && HasAccess(ACL_MOD_ACCESSPATH, ACL_ACTION_ADD)){?><li><a href="accesspathcreate.php"><?php Translate("Add"); ?></a></li><?php } ?>
       <?php if (IsProviderActive(PROVIDER_ACCESSPATH_EDIT) && HasAccess(ACL_MOD_ACCESSPATH, ACL_ACTION_ASSIGN)){?><li><a href="permissionassign.php"><?php Translate("Permissions"); ?></a></li><?php } ?>
       </ul>
