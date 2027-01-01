@@ -272,6 +272,81 @@ class EffectiveAccessProvider implements \svnadmin\core\interfaces\IEffectiveAcc
 			}
 		}
 
+		// Build per-level hierarchy from root ("/") down to deepest prefix, mirroring exact section resolution above.
+		$pathHierarchy = array();
+		$prefixesRootDown = array_reverse($prefixes); // '/' -> deepest
+		foreach ($prefixesRootDown as $prefix) {
+			$lvlSpec = null; $lvlGen = null;
+			foreach ($specificSections as $s) { if ($s['path'] === $prefix) { $lvlSpec = $s; break; } }
+			foreach ($genericSections as $s) { if ($s['path'] === $prefix) { $lvlGen = $s; break; } }
+			$lvlSection = $lvlSpec !== null ? $lvlSpec : $lvlGen;
+			$lvlScope = $lvlSpec !== null ? 'specific' : ($lvlGen !== null ? 'default' : null);
+			$lvlRules = array();
+			$lvlPerm = null;
+			if ($lvlSection !== null) {
+				$lvlChain = array();
+				$lvlRule = $this->selectRuleInSection($lvlSection, $user, $userGroups, $groupSet, $lvlChain);
+				foreach ($lvlSection['rules'] as $lr) {
+					$rp = $lr['principal'];
+					if ($rp === $user || $rp === '*' || $rp === '~' . $user ||
+						($rp !== '' && $rp[0] === '@' && isset($groupSet[substr($rp, 1)])) ||
+						($rp !== '' && ($rp[0] === '@' || $rp[0] === '&' || $rp[0] === '~'))) {
+						$lvlRules[] = array('principal' => $rp, 'perm' => $lr['perm'], 'raw' => $lr['raw'], 'line' => $lr['line']);
+					}
+				}
+				if ($lvlRule !== null) {
+					$pv = strtolower(trim($lvlRule['perm']));
+					$lvlPerm = ($pv === 'rw' || $pv === 'r') ? $pv : 'none';
+				}
+				elseif (!empty($lvlRules)) {
+					// Rules mention user/group scope (~ exclusion or explicit group reference) but selected nothing
+					$lvlPerm = 'none';
+				}
+				else {
+					$lvlPerm = 'none'; // section matched but no rule -> deny
+				}
+				$pathHierarchy[] = array(
+					'prefix' => $prefix,
+					'section_header' => $lvlSection['header'],
+					'section_line' => $lvlSection['line'],
+					'scope' => $lvlScope,
+					'rules' => $lvlRules,
+					'perm' => $lvlPerm,
+				);
+			}
+			else {
+				$pathHierarchy[] = array(
+					'prefix' => $prefix,
+					'section_header' => null,
+					'section_line' => null,
+					'scope' => null,
+					'rules' => array(),
+					'perm' => 'none',
+				);
+			}
+		}
+		// Mark status relative to the winning matched section
+		$effectivePrefix = null;
+		if ($bestSection !== null) {
+			// Deepest prefix that matched bestSection (could be its path or shorter if bestSection generic fallback - bestSection->path is prefix matched)
+			foreach ($pathHierarchy as $idx => $ph) {
+				if ($ph['section_header'] === $bestSection['header']) {
+					$effectivePrefix = $ph['prefix']; // last one wins -> deepest matching prefix
+				}
+			}
+		}
+		foreach ($pathHierarchy as $idx => $ph) {
+			if ($effectivePrefix !== null && $ph['prefix'] === $effectivePrefix) {
+				$pathHierarchy[$idx]['status'] = 'effective';
+			}
+			elseif ($ph['section_header'] === null) {
+				$pathHierarchy[$idx]['status'] = 'no_section';
+			}
+			else {
+				$pathHierarchy[$idx]['status'] = 'shadowed';
+			}
+		}
+
 		$chain = array();
 		$selectedRule = null;
 		$matchedSectionInfo = null;
@@ -312,6 +387,26 @@ class EffectiveAccessProvider implements \svnadmin\core\interfaces\IEffectiveAcc
 			else $perm = 'none';
 		}
 
+		$via = array('type' => 'none', 'principal' => null, 'group' => null, 'line' => null, 'raw' => null);
+		if ($selectedRule !== null) {
+			$sp = $selectedRule['principal'];
+			if ($sp === '*') {
+				$via = array('type' => 'wildcard', 'principal' => '*', 'group' => null, 'line' => $selectedRule['line'], 'raw' => $selectedRule['raw']);
+			}
+			elseif (isset($sp[0]) && $sp[0] === '@') {
+				$gName = substr($sp, 1);
+				$via = array('type' => 'group', 'principal' => $sp, 'group' => $gName, 'line' => $selectedRule['line'], 'raw' => $selectedRule['raw']);
+			}
+			elseif (isset($sp[0]) && $sp[0] === '&') {
+				$via = array('type' => 'alias', 'principal' => $sp, 'group' => null, 'line' => $selectedRule['line'], 'raw' => $selectedRule['raw']);
+			}
+			elseif (isset($sp[0]) && $sp[0] === '~') {
+				$via = array('type' => 'exclude', 'principal' => $sp, 'group' => null, 'line' => $selectedRule['line'], 'raw' => $selectedRule['raw']);
+			}
+			else {
+				$via = array('type' => 'explicit', 'principal' => $sp, 'group' => null, 'line' => $selectedRule['line'], 'raw' => $selectedRule['raw']);
+			}
+		}
 		return array(
 			'repo' => $normRepo,
 			'path' => $normPath,
@@ -324,6 +419,8 @@ class EffectiveAccessProvider implements \svnadmin\core\interfaces\IEffectiveAcc
 			'matched_section' => $matchedSectionInfo,
 			'selected_rule' => $selectedRule,
 			'chain' => $chain,
+			'via' => $via,
+			'path_hierarchy' => $pathHierarchy,
 			'parse_errors' => $this->parseErrors,
 		);
 	}
@@ -424,6 +521,104 @@ class EffectiveAccessProvider implements \svnadmin\core\interfaces\IEffectiveAcc
 		}
 
 		return null;
+	}
+
+	/**
+	 * Returns all principals appearing in authz rules, groups, aliases, wildcards and negated users,
+	 * plus explicit group members. Used to populate mouse-only dropdowns.
+	 */
+	public function listAllPrincipals()
+	{
+		if (!$this->m_initialized) $this->init();
+		$userMap = array(); // name => tags array
+		$groupNames = array_keys($this->groups);
+		foreach ($this->groups as $gName => $members) {
+			foreach ($members as $m) {
+				if ($m === '' || $m[0] === '@' || $m[0] === '&' || $m[0] === '*') continue;
+				if (!isset($userMap[$m])) $userMap[$m] = array('group_member');
+				elseif (!in_array('group_member', $userMap[$m], true)) $userMap[$m][] = 'group_member';
+			}
+		}
+		foreach ($this->sections as $s) {
+			foreach ($s['rules'] as $r) {
+				$p = $r['principal'];
+				if ($p === '') continue;
+				if ($p === '*') {
+					if (!isset($userMap['*'])) $userMap['*'] = array('wildcard');
+					continue;
+				}
+				if ($p[0] === '~') {
+					$nm = substr($p, 1);
+					if ($nm !== '' && $nm[0] !== '@' && $nm[0] !== '&') {
+						if (!isset($userMap[$nm])) $userMap[$nm] = array('negated');
+						elseif (!in_array('negated', $userMap[$nm], true)) $userMap[$nm][] = 'negated';
+					}
+					continue;
+				}
+				if ($p[0] === '@' || $p[0] === '&') continue;
+				if (!isset($userMap[$p])) $userMap[$p] = array('rule');
+				elseif (!in_array('rule', $userMap[$p], true)) $userMap[$p][] = 'rule';
+			}
+		}
+		$aliases = array_keys($this->aliases);
+		sort($groupNames);
+		ksort($userMap);
+		return array(
+			'users' => $userMap, // name => origin tags (rule / group_member / negated / wildcard)
+			'groups' => $groupNames,
+			'group_members' => $this->groups,
+			'aliases' => $aliases,
+		);
+	}
+
+	/**
+	 * Lists all nodes (directories and files) of a repository via `svnlook tree --full-paths`.
+	 * Returns array of ['path' => '/...', 'name' => '...', 'is_dir' => bool] including root ('/').
+	 */
+	public function listRepositoryTree($repoName, $parentIdentifier = null)
+	{
+		$repoPath = \SvnCommandRunner::getRepositoryPath($repoName, $parentIdentifier);
+		$res = \SvnCommandRunner::runChecked('svnlook', array('tree', '--full-paths', $repoPath));
+		$nodes = array(array('path' => '/', 'name' => '/', 'is_dir' => true));
+		foreach (preg_split('/\r?\n/', $res['stdout']) as $line) {
+			$line = trim($line);
+			if ($line === '' || $line === '/') continue;
+			$isDir = (substr($line, -1) === '/');
+			$clean = '/' . ltrim($line, '/');
+			$clean = rtrim($clean, '/');
+			if ($clean === '') $clean = '/';
+			$pos = strrpos($clean, '/');
+			$name = $pos !== false ? substr($clean, $pos + 1) : $clean;
+			$nodes[] = array('path' => $clean, 'name' => $name, 'is_dir' => $isDir);
+		}
+		usort($nodes, function ($a, $b) {
+			if ($a['path'] === '/') return -1;
+			if ($b['path'] === '/') return 1;
+			return strcmp($a['path'], $b['path']);
+		});
+		return $nodes;
+	}
+
+	/**
+	 * Returns direct child nodes of $parentPath within a flat tree node list.
+	 */
+	public static function childrenOfPath(array $nodes, $parentPath)
+	{
+		$parentPath = $parentPath === '' ? '/' : $parentPath;
+		$children = array();
+		foreach ($nodes as $n) {
+			if ($n['path'] === '/') continue;
+			$parent = ($n['name'] === $n['path']) ? '/' : substr($n['path'], 0, strrpos($n['path'], '/'));
+			if ($parent === '') $parent = '/';
+			if ($parent === $parentPath) {
+				$children[] = $n;
+			}
+		}
+		usort($children, function ($a, $b) {
+			if ($a['is_dir'] !== $b['is_dir']) return $a['is_dir'] ? -1 : 1;
+			return strcmp($a['name'], $b['name']);
+		});
+		return $children;
 	}
 
 	private function normalizePath($path)
