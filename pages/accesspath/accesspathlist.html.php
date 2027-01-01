@@ -8,6 +8,7 @@ $(document).ready(function(){
 });
 </script>
 
+<div class="top-message top-message-info" style="margin-bottom:12px;"><div class="top-message-content" style="padding:8px 12px;"><a href="permissions.php" class="addbtn" style="padding:5px 12px;text-decoration:none;"><b><?php Translate("Open new permission workbench"); ?></b></a> <small style="margin-left:8px;"><?php Translate("One-click rule toggles, inherit-by-removal and group member editing"); ?></small></div></div>
 <h1><?php Translate("Access-Path management"); ?></h1>
 <p class="hdesc"><?php Translate("Here you can see a list of all access path, which are defined in your subversion configuration."); ?></p>
 

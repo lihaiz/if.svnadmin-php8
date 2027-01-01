@@ -36,6 +36,19 @@ elseif (check_request_var("assign_permission"))
 $accesspathEnc = get_request_var('accesspath');
 $accesspath = rawurldecode( $accesspathEnc );
 
+if (!check_request_var("unassign") && !check_request_var("assign_permission") && $accesspath !== '')
+{
+	// Route into unified permission workbench pre-selecting this path.
+	if (strpos($accesspath, ':') !== false) {
+		list($pmRepo, $pmPath) = explode(':', $accesspath, 2);
+		$_GET['r'] = $pmRepo;
+		$_GET['p'] = $pmPath !== '' ? $pmPath : '/';
+	}
+	$_GET['tab'] = 'rules';
+	include("permissions.php");
+	exit(0);
+}
+
 // View data.
 $o = new \svnadmin\core\entities\AccessPath;
 $o->path = $accesspath;

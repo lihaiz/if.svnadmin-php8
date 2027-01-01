@@ -84,7 +84,15 @@ else
 	    }
 	  }
 
-	  // Save changes!
+	  // Save changes (with automatic authz backup into data/backup/authz/, same backup folder as permissions.php).
+	  if (!class_exists('\\svnadmin\\providers\\PermissionManagerProvider')) {
+	    require_once('classes/providers/PermissionManagerProvider.class.php');
+	  }
+	  $pmBackup = 'svnadmin\\providers\\PermissionManagerProvider';
+	  if ($appEngine->getAccessPathEditProvider() !== null) {
+	    $bk = call_user_func(array($pmBackup, 'backupAuthzNow'));
+	    $appEngine->addMessage(tr("Authz backup saved to %0", array($bk)));
+	  }
 	  $appEngine->getAccessPathEditProvider()->save();
 	}
 	catch (\Throwable $ex) {
